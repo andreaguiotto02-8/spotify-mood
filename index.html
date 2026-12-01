@@ -87,7 +87,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script>
 'use strict';
-const VERSIONE='2.0.0';
+const VERSIONE='2.0.1';
 // Permessi: leggere gli ascolti, leggere l'elenco delle tue playlist (per riconoscere quelle di Sintonia)
 // e creare/modificare playlist PRIVATE. Le regole qui sotto limitano le modifiche alle sole playlist di Sintonia.
 const PERMESSI='user-read-recently-played user-top-read playlist-read-private playlist-modify-private';
@@ -102,8 +102,10 @@ const LS={cid:P+'client_id',tok:P+'token',ver:P+'verifier',sta:P+'state',nov:P+'
   prof:P+'profilo',scelte:P+'scelte',storico:P+'storico',lista:P+'lista',mie:P+'playlist_mie',usate:P+'combinazioni'};
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+VERSIONE;
-// Indirizzo di ritorno: la cartella dell'app, sempre con la barra finale (deve coincidere con quello scritto su Spotify).
-const RITORNO=location.origin+location.pathname.replace(/[^/]*$/,'');
+// Indirizzo di ritorno: deve coincidere ESATTAMENTE con quello scritto su Spotify (barra finale compresa).
+// Sul sito pubblicato e' fisso; altrove (prove sul PC) e' la cartella della pagina.
+const RITORNO_PUBBLICO='https://andreaguiotto02-8.github.io/spotify-mood/';
+const RITORNO=location.origin===new URL(RITORNO_PUBBLICO).origin?RITORNO_PUBBLICO:location.origin+location.pathname.replace(/[^/]*$/,'');
 
 // ---------- scelte del modulo ----------
 const MOODS=[{id:'calmo',titolo:'Calmo'},{id:'concentrato',titolo:'Concentrato'},{id:'energico',titolo:'Energico'},
@@ -162,27 +164,62 @@ function mescola(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function titoloDi(lista,id){const x=lista.find(v=>v.id===id);return x?x.titolo:id}
 function avviso(testo,tipo){$('avv').innerHTML=testo?'<div class="card '+(tipo||'')+'">'+esc(testo)+'</div>':''}
 class Errore extends Error{constructor(m,tipo){super(m);this.tipo=tipo}}
+// Messaggio da mostrare: i nostri sono gia' in italiano semplice; gli imprevisti diventano una frase che dice cosa fare.
+function testoErrore(e){
+  if(e instanceof Errore)return (e.tipo==='rete'&&!navigator.onLine)?'Sei senza internet: riprova quando hai connessione.':e.message;
+  return 'Qualcosa non è andato. Chiudi Sintonia, riaprila e riprova.';
+}
 const chiaveBrano=b=>norm(b.titolo)+'|'+norm((b.artisti||[])[0]);
 
 // ---------- accesso a Spotify (Authorization Code con PKCE: nessun segreto nella pagina) ----------
 function casuale(n){const c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~',a=crypto.getRandomValues(new Uint8Array(n));return Array.from(a,x=>c[x%c.length]).join('')}
 async function sfida(v){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));return btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function clientId(){const v=(leggi(LS.cid)||'').trim();return /^[0-9a-f]{32}$/i.test(v)?v:''}
+// Dal testo incollato tiene solo il Client ID: toglie spazi, a capo, caratteri invisibili e scritte copiate per sbaglio.
+function pulisciClientId(testo){
+  const t=String(testo||'').replace(/[​-‍⁠﻿]+/g,'').toLowerCase();
+  const s=t.replace(/\s+/g,'');
+  if(/^[0-9a-f]{32}$/.test(s))return s;
+  // Solo un gruppo di esattamente 32 lettere/numeri, staccato dal resto del testo.
+  const m=t.match(/(?:^|[^0-9a-z])[0-9a-f]{32}(?![0-9a-z])/g);
+  return m&&m.length===1?m[0].slice(-32):'';
+}
+function clientId(){return pulisciClientId(leggi(LS.cid))}
+// Traduce le risposte di Spotify all'accesso in frasi che dicono cosa fare.
+function msgAccesso(j,stato){
+  const e=String(j.error||'').toLowerCase(),d=String(j.error_description||'').toLowerCase();
+  if(e==='invalid_client'||d.includes('invalid client'))
+    return 'Spotify non riconosce il Client ID. Riaprilo su Spotify for Developers (la tua app Sintonia, poi Settings), copia la voce "Client ID" (non il "Client secret"), incollalo di nuovo qui e premi "Accedi con Spotify".';
+  if(d.includes('redirect'))
+    return 'L\'indirizzo di ritorno scritto su Spotify non coincide. Su Spotify for Developers, nella tua app, alla voce "Redirect URIs" deve esserci esattamente '+RITORNO+' (con la barra finale). Correggilo, salva e riprova.';
+  if(d.includes('code_verifier')||d.includes('authorization code')||e==='invalid_grant')
+    return 'Il permesso dato da Spotify è scaduto o era già stato usato. Premi di nuovo "Accedi con Spotify".';
+  if(stato>=500||stato===0)return 'Spotify in questo momento non risponde. Riprova tra qualche minuto.';
+  return 'Spotify non ha accettato l\'accesso. Premi di nuovo "Accedi con Spotify"; se succede ancora, ricontrolla Client ID e indirizzo di ritorno su Spotify for Developers.';
+}
 function collegato(){const t=leggiJ(LS.tok);return !!(t&&t.refresh&&clientId())}
 function puoCreare(){const t=leggiJ(LS.tok);return !!(t&&String(t.scope||'').split(' ').includes(SERVE_PER_CREARE))}
 
 async function accedi(){
-  const cid=clientId();if(!cid)return;
-  const ver=casuale(64),st=casuale(16);
-  salva(LS.ver,ver);salva(LS.sta,st);
-  const q=new URLSearchParams({response_type:'code',client_id:cid,scope:PERMESSI,redirect_uri:RITORNO,state:st,code_challenge_method:'S256',code_challenge:await sfida(ver)});
-  location.assign(AUTH+'?'+q.toString());
+  const cid=clientId();
+  if(!cid){scollega(false);avviso('Prima incolla il Client ID qui sotto, poi premi "Accedi con Spotify".','err');mostra();return;}
+  try{
+    const ver=casuale(64),st=casuale(16);
+    salva(LS.ver,ver);salva(LS.sta,st);
+    if(leggi(LS.ver)!==ver)throw new Error('memoria');
+    const q=new URLSearchParams({response_type:'code',client_id:cid,scope:PERMESSI,redirect_uri:RITORNO,state:st,code_challenge_method:'S256',code_challenge:await sfida(ver)});
+    location.assign(AUTH+'?'+q.toString());
+  }catch(e){
+    avviso('Questo browser non permette a Sintonia di salvare i dati (forse sei in navigazione privata). Apri il link di Sintonia in una finestra normale e riprova.','err');
+  }
 }
 
 async function chiediToken(corpo){
-  const r=await fetch(TOKEN,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(corpo)});
+  let r;
+  try{r=await fetch(TOKEN,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(corpo)});}
+  catch(e){throw new Errore('Non riesco a raggiungere Spotify: controlla di avere internet e riprova.','rete');}
   let j={};try{j=await r.json()}catch(e){}
-  if(!r.ok)throw new Errore(j.error_description||j.error||('errore '+r.status),r.status===400?'accesso':'rete');
+  if(!r.ok)throw new Errore(msgAccesso(j,r.status),(r.status===400||r.status===401)?'accesso':'rete');
+  if(!j.access_token)throw new Errore('Spotify ha risposto in modo incompleto. Premi di nuovo "Accedi con Spotify".','accesso');
   const vecchio=leggiJ(LS.tok)||{};
   // Se Spotify non manda un nuovo codice di rinnovo (o l'elenco dei permessi), si continua con quelli vecchi.
   const t={access:j.access_token,refresh:j.refresh_token||vecchio.refresh,scope:j.scope||vecchio.scope||'',scade:Date.now()+((+j.expires_in||3600)*1000)};
@@ -194,18 +231,25 @@ async function ritornoDaSpotify(){
   if(!code&&!err)return;
   history.replaceState(null,'',RITORNO);
   const atteso=leggi(LS.sta),ver=leggi(LS.ver);cancella(LS.sta);cancella(LS.ver);
-  if(err){avviso(err==='access_denied'?'Accesso annullato: Sintonia resta con i dati di prova.':'Spotify non ha dato l\'accesso ('+err+').','err');return;}
-  if(!atteso||st!==atteso||!ver){avviso('Accesso non riuscito: riprova con "Accedi con Spotify".','err');return;}
+  if(err){
+    avviso(err==='access_denied'?'Hai premuto "Annulla" su Spotify: niente di male, Sintonia resta con i dati di prova. Per collegarla premi "Accedi con Spotify" e poi "Accetta".'
+      :err==='invalid_scope'?'Spotify non ha accettato i permessi chiesti. Chiudi Sintonia, riaprila e premi di nuovo "Accedi con Spotify".'
+      :'Spotify non ha dato l\'accesso. Controlla su Spotify for Developers che la tua email sia in "User Management" e che il tuo Spotify sia Premium, poi premi di nuovo "Accedi con Spotify".','err');
+    return;
+  }
+  if(!atteso||!ver){avviso('Il ritorno da Spotify è arrivato in un\'altra finestra o in un altro browser. Apri Sintonia dal link (non da un\'altra app) e premi di nuovo "Accedi con Spotify": deve finire nella stessa finestra.','err');return;}
+  if(st!==atteso){avviso('L\'accesso è partito due volte. Premi una sola volta "Accedi con Spotify" e aspetta.','err');return;}
+  if(!clientId()){avviso('Il Client ID non è più salvato su questo telefono: incollalo di nuovo qui sotto e premi "Accedi con Spotify".','err');return;}
   try{
     cancella(LS.tok);
     await chiediToken({grant_type:'authorization_code',code,redirect_uri:RITORNO,client_id:clientId(),code_verifier:ver});
     cancella(LS.prof);
     avviso('Spotify collegato. Scegli mood e contesto e premi "Prepara la lista".','okc');
-  }catch(e){avviso('Accesso non riuscito: '+e.message+'. Controlla che su Spotify ci sia l\'indirizzo di ritorno giusto e riprova.','err');}
+  }catch(e){avviso('Accesso non riuscito. '+e.message,'err');}
 }
 
 async function tokenValido(forza){
-  let t=leggiJ(LS.tok);if(!t||!t.refresh)throw new Errore('non collegato','accesso');
+  let t=leggiJ(LS.tok);if(!t||!t.refresh)throw new Errore('Spotify non è collegato: premi "Accedi con Spotify".','accesso');
   if(forza||!t.access||Date.now()>t.scade-60000){
     try{t=await chiediToken({grant_type:'refresh_token',refresh_token:t.refresh,client_id:clientId()});}
     catch(e){if(e.tipo==='accesso'){scollega(true);}throw e;}
@@ -226,7 +270,7 @@ async function sp(percorso,opz){
     const h={Authorization:'Bearer '+tok};if(opz.corpo)h['Content-Type']='application/json';
     let r;
     try{r=await fetch(API+percorso,{method:opz.metodo||'GET',headers:h,body:opz.corpo?JSON.stringify(opz.corpo):undefined});}
-    catch(e){throw new Errore('connessione assente','rete');}
+    catch(e){throw new Errore('Non riesco a raggiungere Spotify: controlla di avere internet e riprova.','rete');}
     if(r.status===429){
       // Limite di richieste: si aspetta esattamente quanto chiede Spotify (Retry-After). Se e' troppo, ci si ferma.
       const s=parseInt(r.headers.get('Retry-After')||'',10),aspetta=isNaN(s)?5:s;
@@ -235,11 +279,13 @@ async function sp(percorso,opz){
     }
     if(r.status===401&&prova===0){forza=true;continue;}
     if(r.status===403){
-      if(opz.metodo&&opz.metodo!=='GET')throw new Errore('Spotify non lascia ancora creare playlist a Sintonia: premi "Ricollega Spotify" e accetta di nuovo.','permesso');
-      throw new Errore('Spotify non ti fa entrare in questa app: controlla di aver aggiunto la tua email in "User Management" e che l\'account di chi ha creato l\'app sia Premium.','permesso');
+      if(opz.metodo&&opz.metodo!=='GET')throw new Errore('Spotify non lascia ancora creare playlist a Sintonia: premi "Ricollega Spotify" e poi "Accetta".','permesso');
+      throw new Errore('Spotify non ti fa usare Sintonia. Su Spotify for Developers apri la tua app Sintonia, poi Settings e "User Management": aggiungi il tuo nome e la stessa email con cui entri in Spotify e salva. Serve anche Spotify Premium. Poi premi "Ricollega Spotify".','permesso');
     }
     if(r.status===204)return null;
-    if(!r.ok)throw new Errore('Spotify ha risposto con un errore ('+r.status+').','rete');
+    if(r.status===401)throw new Errore('Il collegamento con Spotify non è più valido: premi "Ricollega Spotify".','permesso');
+    if(r.status>=500)throw new Errore('Spotify in questo momento non risponde. Riprova tra qualche minuto.','rete');
+    if(!r.ok)throw new Errore('Spotify non ha accettato questa richiesta. Riprova; se succede ancora, premi "Ricollega Spotify".','permesso');
     return r.json();
   }
 }
@@ -262,7 +308,7 @@ async function trovaMie(mioId){
 async function scrivi(tipo,playlistId,dati){
   if(!puoCreare())throw new Errore('Per creare playlist serve un permesso in più: premi "Ricollega Spotify".','permesso');
   if(tipo==='crea'){
-    if(!String(dati.name||'').startsWith(PREFISSO))throw new Errore('Nome non permesso.','regola');
+    if(!String(dati.name||'').startsWith(PREFISSO))throw new Errore('Sintonia crea solo playlist che iniziano con "Sintonia".','regola');
     return sp('/me/playlists',{metodo:'POST',corpo:{name:dati.name,public:false,description:dati.description}});
   }
   if(!/^[A-Za-z0-9]{10,40}$/.test(String(playlistId||''))||!MIE.has(playlistId))
@@ -270,7 +316,7 @@ async function scrivi(tipo,playlistId,dati){
   const uris=(dati.uris||[]).filter(u=>/^spotify:track:[A-Za-z0-9]+$/.test(u)).slice(0,100);
   if(tipo==='sostituisci')return sp('/playlists/'+playlistId+'/items',{metodo:'PUT',corpo:{uris}});
   if(tipo==='aggiungi')return sp('/playlists/'+playlistId+'/items',{metodo:'POST',corpo:{uris}});
-  throw new Errore('Operazione non permessa.','regola');
+  throw new Errore('Sintonia può solo creare o aggiornare le sue playlist.','regola');
 }
 
 // ---------- memoria dei brani gia' proposti (solo su questo telefono) ----------
@@ -378,7 +424,7 @@ async function risolvi(prop){
   const cache=leggiJ(LS.ris)||{},chiave=norm(prop.titolo)+'|'+norm(prop.artista);
   if(chiave in cache)return cache[chiave];
   const q='track:'+prop.titolo+' artist:'+prop.artista;
-  const r=await sp('/search?type=track&limit=5&market=from_token&q='+encodeURIComponent(q));
+  const r=await sp('/search?type=track&limit=5&q='+encodeURIComponent(q));
   const trovato=((r&&r.tracks&&r.tracks.items)||[]).find(t=>t&&norm(t.name).startsWith(norm(prop.titolo).slice(0,12))&&(t.artists||[]).some(a=>norm(a.name)===norm(prop.artista)||norm(a.name).includes(norm(prop.artista))));
   const v=trovato?brano(trovato,prop.motivo?('Gemini: '+prop.motivo):'proposto da Gemini sui tuoi gusti'):null;
   cache[chiave]=v;
@@ -444,7 +490,7 @@ async function costruisci(s,p,stato){
       if(fuori.length>=quanti||chiamate>=maxChiamate)break;
       const off=giro*10+Math.floor(Math.random()*3)*50;
       chiamate++;stato(fuori.length,quanti);
-      const res=await sp('/search?type=track&limit=10&market=from_token&offset='+off+'&q='+encodeURIComponent(r.q));
+      const res=await sp('/search?type=track&limit=10&offset='+off+'&q='+encodeURIComponent(r.q));
       mescola((res&&res.tracks&&res.tracks.items)||[]).filter(Boolean).forEach(t=>aggiungi(brano(t,r.motivo,r.energia)));
       await attesa(120); // un po' di respiro tra una richiesta e l'altra
     }
@@ -494,14 +540,18 @@ function collegaCard(){
   return '<div class="card setup"><h2>Collega il tuo Spotify</h2>'
    +'<div>Incolla il "Client ID" della tua app su Spotify for Developers (resta solo su questo telefono), poi premi "Accedi con Spotify".</div>'
    +'<input id="cid" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client ID (32 lettere e numeri)" value="'+esc(cid)+'">'
-   +'<div id="cide" class="err" hidden>Il Client ID è fatto di 32 lettere e numeri: controlla di averlo copiato tutto.</div>'
+   +'<div id="cide" class="err" hidden>Questo non sembra un Client ID: è fatto di 32 lettere (dalla a alla f) e numeri. Su Spotify for Developers apri la tua app, poi Settings, copia la voce "Client ID" e incollala qui.</div>'
    +'<button class="pri" id="acc">Accedi con Spotify</button>'
-   +'<div class="mu">Indirizzo di ritorno da scrivere su Spotify:</div><code id="rit">'+esc(RITORNO)+'</code>'
+   +'<div class="mu">Indirizzo di ritorno: su Spotify for Developers, nella tua app, alla voce "Redirect URIs" deve esserci esattamente questo (con la barra finale):</div><code id="rit">'+esc(RITORNO)+'</code>'
    +'<div class="riga"><button id="cop">Copia indirizzo</button></div>'
+   +'<div class="mu"><b>Se Spotify mostra una pagina di errore in inglese:</b><br>'
+   +'• "Invalid redirect URI": l\'indirizzo qui sopra non è scritto uguale su Spotify. Copialo con il tasto e incollalo al posto di quello vecchio, poi premi "Save".<br>'
+   +'• "Invalid client" o "INVALID_CLIENT": il Client ID non è giusto. Ricopialo (non il "Client secret").<br>'
+   +'Poi torna qui e premi di nuovo "Accedi con Spotify".</div>'
    +'<div class="mu">Sintonia legge i tuoi ascolti e può creare playlist private sue (nome che inizia con "Sintonia"). Le tue altre playlist non le tocca mai.</div></div>';
 }
 function legaCollega(){
-  $('acc').onclick=()=>{const v=$('cid').value.trim();if(!/^[0-9a-f]{32}$/i.test(v)){$('cide').hidden=false;return;}salva(LS.cid,v);accedi();};
+  $('acc').onclick=()=>{const v=pulisciClientId($('cid').value);if(!v){$('cide').hidden=false;return;}$('cid').value=v;salva(LS.cid,v);avviso('');accedi();};
   $('cop').onclick=async()=>{try{await navigator.clipboard.writeText(RITORNO);$('cop').textContent='Copiato';}catch(e){$('cop').textContent='Tieni premuto sul testo per copiarlo';}};
 }
 function piede(p){
@@ -547,7 +597,8 @@ async function prepara(){
     mostraLista(lista);
   }catch(e){
     if(!collegato()){mostra();return;}
-    $('app').innerHTML='<div class="card err">'+esc(e.tipo==='rete'&&!navigator.onLine?'Sei offline: riprova quando hai connessione.':e.message)+'</div>';
+    $('app').innerHTML='<div class="card"><div class="err">'+esc(testoErrore(e))+'</div>'+(e.tipo==='permesso'?'<div class="azioni"><button class="pri" id="ric">Ricollega Spotify</button></div>':'')+'</div>';
+    legaRicollega();
   }finally{OCCUPATO=false;const b=$('prep');if(b)b.disabled=false;}
 }
 
@@ -563,7 +614,11 @@ async function mostraLista(l){
     const p=await profilo(false);
     await trovaMie(p.id);
     esistente=[...MIE.values()].find(x=>x.nome===nome)||null;
-  }catch(e){$('crea').innerHTML='<div class="err">'+esc(e.message)+'</div>';return;}
+  }catch(e){
+    if(!collegato()){mostra();return;}
+    $('crea').innerHTML='<div class="err">'+esc(testoErrore(e))+'</div>'+(e.tipo==='permesso'?'<div class="azioni"><button class="pri" id="ric">Ricollega Spotify</button></div>':'');
+    legaRicollega();return;
+  }
   let c='<h2>Ti piace?</h2>';
   if(esistente){
     c+='<div class="mu">Hai già la playlist «'+esc(nome)+'» creata da Sintonia.</div><div class="azioni">'
@@ -606,13 +661,16 @@ async function esegui(l,modo,esistente){
       +'<div class="azioni"><a class="btn pri" href="'+esc(link)+'" target="_blank" rel="noopener">Apri in Spotify</a></div>';
     cancella(LS.lista);
   }catch(e){
-    box.innerHTML='<div class="err">'+esc(e.message)+'</div>'+(e.tipo==='permesso'?'<div class="azioni"><button class="pri" id="ric">Ricollega Spotify</button></div>':'');
+    if(!collegato()){OCCUPATO=false;mostra();return;}
+    box.innerHTML='<div class="err">'+esc(testoErrore(e))+'</div>'+(e.tipo==='permesso'?'<div class="azioni"><button class="pri" id="ric">Ricollega Spotify</button></div>':'');
     legaRicollega();
   }finally{OCCUPATO=false;}
 }
 
 function novita(){
-  if(leggi(LS.nov)===VERSIONE)return;
+  // Le novita' si mostrano solo quando cambia la versione "grande" (2.0 -> 2.1), non per le piccole correzioni.
+  const vista=String(leggi(LS.nov)||''),grande=v=>v.split('.').slice(0,2).join('.');
+  if(vista&&grande(vista)===grande(VERSIONE))return;
   $('novv').textContent=VERSIONE;$('nov').hidden=false;
   const chiudi=()=>{$('nov').hidden=true;salva(LS.nov,VERSIONE);document.removeEventListener('keydown',tasto)};
   const tasto=e=>{if(e.key==='Enter'||e.key==='Escape')chiudi()};
