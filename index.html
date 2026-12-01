@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Sintonia</title>
+<style>
+:root{--bg:#0b0e13;--pan2:#10141b;--pan:#141922;--btn:#222a37;--pill:#2a3140;--line:#262d3a;
+  --tx:#eef1f6;--mu:#8f9aae;--on-ac:#fff;--ac:#ff5a1f;--ok:#2ecc71;--ko:#ff4d4d;--ye:#ffc233;
+  --velo:rgba(0,0,0,.8);--sh-pop:0 10px 40px #000a;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,"Segoe UI",Arial,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(28px + env(safe-area-inset-bottom))}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:center;gap:12px;padding:16px 0 8px}
+header img{width:40px;height:40px;border-radius:10px;flex:none}
+header h1{flex:1;margin:0;font-size:20px;font-weight:700;letter-spacing:1px;text-transform:uppercase;min-width:0}
+header h1 .v{font-size:.65em;color:var(--mu);font-weight:400;letter-spacing:0;text-transform:none}
+header small{display:block;font-size:12px;color:var(--mu);font-weight:400;letter-spacing:0;text-transform:none;margin-top:2px}
+button,a.btn{font:inherit;color:var(--tx);background:var(--btn);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+button.pri,a.btn.pri{background:var(--ac);border-color:var(--ac);color:var(--on-ac);font-weight:700;min-height:52px}
+button.lnk{background:none;border:0;color:var(--mu);text-decoration:underline;padding:6px 4px;min-height:44px}
+button:disabled{opacity:.4}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
+.card h2{margin:0 0 .4em;font-size:1.05em}
+.mu{color:var(--mu)}
+.prova{background:#2e2610;border:1px solid var(--ye);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.prova b{color:var(--ye);letter-spacing:.06em;text-transform:uppercase;display:block;font-size:1.05em}
+.info{font-size:14px;color:var(--mu);margin:4px 0 12px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;padding:2px 0 12px}
+.pills button{border-radius:99px;background:var(--pill);border-color:var(--pill);padding:8px 16px;white-space:nowrap;min-height:44px}
+.pills button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--on-ac);font-weight:700}
+.cg{color:var(--mu);font-size:.85em;text-transform:uppercase;letter-spacing:.06em;margin:4px 0 8px}
+.brano{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.brano:first-of-type{border-top:0}
+.brano .n{width:1.6em;color:var(--mu);font-variant-numeric:tabular-nums;text-align:right;flex:none}
+.brano .t{flex:1;min-width:0}
+.brano .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brano .t span{display:block;color:var(--mu);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brano .t i{display:block;color:var(--mu);font-size:12px;font-style:normal}
+.brano .d{color:var(--mu);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
+.brano a.btn{min-height:44px;min-width:48px;padding:6px 10px;font-size:14px;flex:none}
+.azioni{display:grid;gap:8px;margin:10px 0}
+.err{color:var(--ko)}
+.okc{color:var(--ok)}
+.setup{display:grid;gap:12px}
+.setup input{font:inherit;color:var(--tx);background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:12px;width:100%;min-height:48px}
+.setup code{display:block;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:10px;word-break:break-all;font-size:14px}
+.riga{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.piede{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mu);margin-top:16px}
+.velo{position:fixed;inset:0;background:var(--velo);z-index:50;display:flex;align-items:center;justify-content:center}
+.velo[hidden]{display:none}
+.velo .card{max-width:34em;margin:1em;max-height:88vh;display:flex;flex-direction:column;box-shadow:var(--sh-pop)}
+.velo ul{overflow-y:auto;flex:1 1 auto;min-height:0;margin:8px 0;padding-left:1.2em}
+.velo li{margin:.5em 0;font-size:1.1em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="icon-192.png" alt="">
+  <h1>Sintonia <span class="v" id="ver"></span><small id="agg">Playlist per il tuo mood</small></h1>
+</header>
+<div id="avv"></div>
+<div id="form"></div>
+<div id="app"></div>
+<div id="piede" class="piede"></div>
+</div>
+<div class="velo" id="nov" hidden><div class="card">
+  <h2>Novità <span class="mu" id="novv"></span></h2>
+  <ul>
+    <li>Scegli mood, contesto, se vuoi solo musica strumentale e quanti brani.</li>
+    <li>Prima vedi la lista di prova: su Spotify non cambia niente.</li>
+    <li>Se ti piace, un tocco e la playlist è creata (o aggiornata) sul tuo Spotify.</li>
+    <li>Sintonia tocca solo le playlist che ha creato lei, quelle che iniziano con "Sintonia". Le altre mai.</li>
+    <li>Ricorda i brani già proposti, così non te li ripropone.</li>
+  </ul>
+  <button class="pri" id="novok">Ok, ho capito</button>
+</div></div>
+
+<script>
+'use strict';
+const VERSIONE='2.0.0';
+// Permessi: leggere gli ascolti, leggere l'elenco delle tue playlist (per riconoscere quelle di Sintonia)
+// e creare/modificare playlist PRIVATE. Le regole qui sotto limitano le modifiche alle sole playlist di Sintonia.
+const PERMESSI='user-read-recently-played user-top-read playlist-read-private playlist-modify-private';
+const SERVE_PER_CREARE='playlist-modify-private';
+const PREFISSO='Sintonia';
+const AUTH='https://accounts.spotify.com/authorize', TOKEN='https://accounts.spotify.com/api/token', API='https://api.spotify.com/v1';
+const DATI_REPO='andreaguiotto02-8/centrale-data';
+const FILE_GUSTI='spotify/gusti.json', FILE_GEMINI='spotify/proposte-gemini.json';
+const LS_CENTRALE='centrale_chiave'; // chiave dell'app Centrale, gia' salvata sullo stesso sito
+const P='sintonia_';
+const LS={cid:P+'client_id',tok:P+'token',ver:P+'verifier',sta:P+'state',nov:P+'novita',ris:P+'risolti',gusti:P+'gusti_inviati',
+  prof:P+'profilo',scelte:P+'scelte',storico:P+'storico',lista:P+'lista',mie:P+'playlist_mie',usate:P+'combinazioni'};
+const $=id=>document.getElementById(id);
+$('ver').textContent='v'+VERSIONE;
+// Indirizzo di ritorno: la cartella dell'app, sempre con la barra finale (deve coincidere con quello scritto su Spotify).
+const RITORNO=location.origin+location.pathname.replace(/[^/]*$/,'');
+
+// ---------- scelte del modulo ----------
+const MOODS=[{id:'calmo',titolo:'Calmo'},{id:'concentrato',titolo:'Concentrato'},{id:'energico',titolo:'Energico'},
+ {id:'allegro',titolo:'Allegro'},{id:'malinconico',titolo:'Malinconico'}];
+const CONTESTI=[{id:'studio',titolo:'Studio'},{id:'guida',titolo:'Guida'},{id:'palestra',titolo:'Palestra'},
+ {id:'serata',titolo:'Serata'},{id:'relax',titolo:'Relax'}];
+const NUMERI=[10,20,30,50];
+// Ricerche per genere (Spotify non da' piu' "raccomandazioni" alle app nuove). 1 = brani con voce.
+const PROFILI={
+ calmo:[['lo-fi',0],['chillhop',0],['jazz hop',0],['ambient',0],['neoclassical',0],['bossa nova',1],['indie folk',1],['chill r&b',1]],
+ concentrato:[['lo-fi',0],['chillhop',0],['ambient',0],['minimal techno',0],['post-rock',0],['soundtrack',0]],
+ energico:[['drum and bass',0],['synthwave',0],['electronic',0],['big beat',0],['trap',1],['hip hop',1],['rock',1],['dance pop',1]],
+ malinconico:[['neoclassical',0],['ambient',0],['post-rock',0],['cantautori',1],['indie',1],['emo rap',1]],
+ allegro:[['nu jazz',0],['funk',0],['house',0],['indie pop',1],['italian pop',1],['afrobeats',1]]
+};
+// Il contesto aggiunge generi adatti e decide l'andamento della playlist.
+const PERCONTESTO={
+ studio:{generi:[['lo-fi',0],['piano',0],['ambient',0],['jazz hop',0]],ordine:'costante'},
+ guida:{generi:[['indie rock',1],['pop rock',1],['synthwave',0],['italian pop',1],['electronic',0]],ordine:'onda'},
+ palestra:{generi:[['trap',1],['drum and bass',0],['hard rock',1],['edm',0],['big beat',0]],ordine:'crescendo'},
+ serata:{generi:[['house',0],['nu disco',0],['funk',0],['dance pop',1],['deep house',0]],ordine:'onda'},
+ relax:{generi:[['acoustic',1],['ambient',0],['bossa nova',1],['downtempo',0],['piano',0]],ordine:'calando'}
+};
+// Energia stimata per genere (Spotify non fornisce piu' l'energia dei brani alle app nuove).
+const ENERGIA={ambient:1,neoclassical:1,piano:1,'lo-fi':2,chillhop:2,'jazz hop':2,'bossa nova':2,'indie folk':2,acoustic:2,'chill r&b':2,
+ soundtrack:2,cantautori:2,downtempo:2,'post-rock':3,'minimal techno':3,'nu jazz':3,indie:3,'indie pop':3,'italian pop':3,'deep house':3,
+ 'emo rap':3,funk:4,house:4,synthwave:4,afrobeats:4,electronic:4,'indie rock':4,'pop rock':4,rock:4,'hip hop':4,'dance pop':4,'nu disco':4,
+ trap:5,'drum and bass':5,'big beat':5,edm:5,'hard rock':5};
+// Ponti dai generi che ascolti a generi vicini.
+const PONTI={rap:[['jazz hop',0],['italian hip hop',1]],'hip hop':[['jazz hop',0],['boom bap',0]],trap:[['italian trap',1]],
+ electronic:[['downtempo',0],['electronica',0]],rock:[['post-rock',0],['indie rock',1]],jazz:[['nu jazz',0],['jazz',0]],
+ pop:[['indie pop',1],['chillhop',0]],indie:[['indie folk',1],['dream pop',1]],house:[['deep house',0]],techno:[['minimal techno',0]]};
+
+// Dati di prova: mostrati finche' Spotify non e' collegato.
+const T=(titolo,artista,durata,id)=>({id:id||'',titolo,artisti:[artista],durata,link:id?'https://open.spotify.com/track/'+id:'',motivo:'esempio'});
+const ESEMPIO={
+ calmo:[T('aruarian dance','Nujabes','4:10','4sUTagdmyuyAxd7RvbygpQ'),T('Snowfall','Idealism','2:56','5tn0g0j6ksRufhK0RI33r8'),T('Affection','Jinsang','1:57','0HSwIZSDeOQX8Cu9pCGkjS'),T('Egyptian Pools','Jinsang','2:11','2iVRGMcLciEQoPirNM0nWX')],
+ concentrato:[T('Bright.','Jinsang','2:03','2XHA1l6OEKdsT0Df4iTxVO'),T('controlla','Idealism','1:48','0G9PVi5b7MRem2BAhJgEqv'),T('Counting Stars','Nujabes','4:08','0ko1ZTDh74swDJ5vUTrVrt')],
+ energico:[T('Brano energico di esempio','Artista di esempio','3:20','')],
+ allegro:[T('Feelings.','Jinsang','2:41','0UpI23uJaatav56dE7rYSY'),T('Smile from U.','Jinsang','3:23','4Y5hGOC2d7Kfuv03zeIls4')],
+ malinconico:[T('ikigai','Idealism','2:30','6o7phyVV9ywtZ48SUd9BbI')]
+};
+
+// ---------- piccoli aiuti ----------
+function salva(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function leggi(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function cancella(k){try{localStorage.removeItem(k)}catch(e){}}
+function leggiJ(k){try{return JSON.parse(leggi(k)||'null')}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function linkSicuro(u){return /^https:\/\/open\.spotify\.com\/[a-z]+\/[A-Za-z0-9]+$/.test(String(u||''))?u:''}
+function linkCerca(b){return 'https://open.spotify.com/search/'+encodeURIComponent(b.titolo+' '+(b.artisti||[]).join(' '))}
+const attesa=ms=>new Promise(r=>setTimeout(r,ms));
+function durata(ms){ms=+ms||0;const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)|\[.*?\]| - .*$/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function mescola(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function titoloDi(lista,id){const x=lista.find(v=>v.id===id);return x?x.titolo:id}
+function avviso(testo,tipo){$('avv').innerHTML=testo?'<div class="card '+(tipo||'')+'">'+esc(testo)+'</div>':''}
+class Errore extends Error{constructor(m,tipo){super(m);this.tipo=tipo}}
+const chiaveBrano=b=>norm(b.titolo)+'|'+norm((b.artisti||[])[0]);
+
+// ---------- accesso a Spotify (Authorization Code con PKCE: nessun segreto nella pagina) ----------
+function casuale(n){const c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~',a=crypto.getRandomValues(new Uint8Array(n));return Array.from(a,x=>c[x%c.length]).join('')}
+async function sfida(v){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));return btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function clientId(){const v=(leggi(LS.cid)||'').trim();return /^[0-9a-f]{32}$/i.test(v)?v:''}
+function collegato(){const t=leggiJ(LS.tok);return !!(t&&t.refresh&&clientId())}
+function puoCreare(){const t=leggiJ(LS.tok);return !!(t&&String(t.scope||'').split(' ').includes(SERVE_PER_CREARE))}
+
+async function accedi(){
+  const cid=clientId();if(!cid)return;
+  const ver=casuale(64),st=casuale(16);
+  salva(LS.ver,ver);salva(LS.sta,st);
+  const q=new URLSearchParams({response_type:'code',client_id:cid,scope:PERMESSI,redirect_uri:RITORNO,state:st,code_challenge_method:'S256',code_challenge:await sfida(ver)});
+  location.assign(AUTH+'?'+q.toString());
+}
+
+async function chiediToken(corpo){
+  const r=await fetch(TOKEN,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(corpo)});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Errore(j.error_description||j.error||('errore '+r.status),r.status===400?'accesso':'rete');
+  const vecchio=leggiJ(LS.tok)||{};
+  // Se Spotify non manda un nuovo codice di rinnovo (o l'elenco dei permessi), si continua con quelli vecchi.
+  const t={access:j.access_token,refresh:j.refresh_token||vecchio.refresh,scope:j.scope||vecchio.scope||'',scade:Date.now()+((+j.expires_in||3600)*1000)};
+  salva(LS.tok,JSON.stringify(t));return t;
+}
+
+async function ritornoDaSpotify(){
+  const u=new URL(location.href),code=u.searchParams.get('code'),err=u.searchParams.get('error'),st=u.searchParams.get('state');
+  if(!code&&!err)return;
+  history.replaceState(null,'',RITORNO);
+  const atteso=leggi(LS.sta),ver=leggi(LS.ver);cancella(LS.sta);cancella(LS.ver);
+  if(err){avviso(err==='access_denied'?'Accesso annullato: Sintonia resta con i dati di prova.':'Spotify non ha dato l\'accesso ('+err+').','err');return;}
+  if(!atteso||st!==atteso||!ver){avviso('Accesso non riuscito: riprova con "Accedi con Spotify".','err');return;}
+  try{
+    cancella(LS.tok);
+    await chiediToken({grant_type:'authorization_code',code,redirect_uri:RITORNO,client_id:clientId(),code_verifier:ver});
+    cancella(LS.prof);
+    avviso('Spotify collegato. Scegli mood e contesto e premi "Prepara la lista".','okc');
+  }catch(e){avviso('Accesso non riuscito: '+e.message+'. Controlla che su Spotify ci sia l\'indirizzo di ritorno giusto e riprova.','err');}
+}
+
+async function tokenValido(forza){
+  let t=leggiJ(LS.tok);if(!t||!t.refresh)throw new Errore('non collegato','accesso');
+  if(forza||!t.access||Date.now()>t.scade-60000){
+    try{t=await chiediToken({grant_type:'refresh_token',refresh_token:t.refresh,client_id:clientId()});}
+    catch(e){if(e.tipo==='accesso'){scollega(true);}throw e;}
+  }
+  return t.access;
+}
+function scollega(scaduto){
+  cancella(LS.tok);cancella(LS.prof);cancella(LS.ris);cancella(LS.lista);
+  if(scaduto)avviso('Il collegamento con Spotify è scaduto: premi di nuovo "Accedi con Spotify".','err');
+}
+
+// Unica funzione che parla con le API di Spotify. Le scritture passano SOLO da scrivi(), che controlla le regole.
+async function sp(percorso,opz){
+  opz=opz||{};
+  let forza=false;
+  for(let prova=0;prova<4;prova++){
+    const tok=await tokenValido(forza);forza=false;
+    const h={Authorization:'Bearer '+tok};if(opz.corpo)h['Content-Type']='application/json';
+    let r;
+    try{r=await fetch(API+percorso,{method:opz.metodo||'GET',headers:h,body:opz.corpo?JSON.stringify(opz.corpo):undefined});}
+    catch(e){throw new Errore('connessione assente','rete');}
+    if(r.status===429){
+      // Limite di richieste: si aspetta esattamente quanto chiede Spotify (Retry-After). Se e' troppo, ci si ferma.
+      const s=parseInt(r.headers.get('Retry-After')||'',10),aspetta=isNaN(s)?5:s;
+      if(aspetta>60||prova===3)throw new Errore('Spotify chiede di aspettare un po\'. Riprova tra qualche minuto.','limite');
+      await attesa(aspetta*1000+250);continue;
+    }
+    if(r.status===401&&prova===0){forza=true;continue;}
+    if(r.status===403){
+      if(opz.metodo&&opz.metodo!=='GET')throw new Errore('Spotify non lascia ancora creare playlist a Sintonia: premi "Ricollega Spotify" e accetta di nuovo.','permesso');
+      throw new Errore('Spotify non ti fa entrare in questa app: controlla di aver aggiunto la tua email in "User Management" e che l\'account di chi ha creato l\'app sia Premium.','permesso');
+    }
+    if(r.status===204)return null;
+    if(!r.ok)throw new Errore('Spotify ha risposto con un errore ('+r.status+').','rete');
+    return r.json();
+  }
+}
+
+// ---------- LINEA ROSSA: le uniche modifiche possibili ----------
+// Si possono modificare solo playlist che: (1) hai tu come proprietario e (2) hanno il nome che inizia con "Sintonia".
+// L'elenco MIE si riempie solo leggendo da Spotify, mai a mano.
+const MIE=new Map(); // id -> {id,nome,link}
+function eSintonia(pl,mioId){return !!(pl&&pl.id&&mioId&&pl.owner&&pl.owner.id===mioId&&typeof pl.name==='string'&&pl.name.startsWith(PREFISSO))}
+async function trovaMie(mioId){
+  MIE.clear();
+  for(let off=0;off<500;off+=50){
+    const r=await sp('/me/playlists?limit=50&offset='+off);
+    const it=(r&&r.items)||[];
+    it.forEach(pl=>{if(eSintonia(pl,mioId))MIE.set(pl.id,{id:pl.id,nome:pl.name,link:linkSicuro(pl.external_urls&&pl.external_urls.spotify)})});
+    if(it.length<50||!r.next)break;
+  }
+  return MIE;
+}
+async function scrivi(tipo,playlistId,dati){
+  if(!puoCreare())throw new Errore('Per creare playlist serve un permesso in più: premi "Ricollega Spotify".','permesso');
+  if(tipo==='crea'){
+    if(!String(dati.name||'').startsWith(PREFISSO))throw new Errore('Nome non permesso.','regola');
+    return sp('/me/playlists',{metodo:'POST',corpo:{name:dati.name,public:false,description:dati.description}});
+  }
+  if(!/^[A-Za-z0-9]{10,40}$/.test(String(playlistId||''))||!MIE.has(playlistId))
+    throw new Errore('Sintonia può cambiare solo le playlist che ha creato lei.','regola');
+  const uris=(dati.uris||[]).filter(u=>/^spotify:track:[A-Za-z0-9]+$/.test(u)).slice(0,100);
+  if(tipo==='sostituisci')return sp('/playlists/'+playlistId+'/items',{metodo:'PUT',corpo:{uris}});
+  if(tipo==='aggiungi')return sp('/playlists/'+playlistId+'/items',{metodo:'POST',corpo:{uris}});
+  throw new Errore('Operazione non permessa.','regola');
+}
+
+// ---------- memoria dei brani gia' proposti (solo su questo telefono) ----------
+const GIORNI_MEMORIA=180,MAX_MEMORIA=4000;
+function storico(){const s=leggiJ(LS.storico);return Array.isArray(s)?s:[]} // [[id,chiave,quando],...]
+function giaProposti(){
+  const lim=Date.now()-GIORNI_MEMORIA*86400000,ids=new Set(),chiavi=new Set();
+  storico().forEach(x=>{if(x[2]>=lim){if(x[0])ids.add(x[0]);if(x[1])chiavi.add(x[1])}});
+  return {ids,chiavi};
+}
+function ricordaProposti(brani){
+  const lim=Date.now()-GIORNI_MEMORIA*86400000,ora=Date.now();
+  let s=storico().filter(x=>x[2]>=lim);
+  brani.forEach(b=>s.push([b.id||'',chiaveBrano(b),ora]));
+  if(s.length>MAX_MEMORIA)s=s.slice(s.length-MAX_MEMORIA);
+  salva(LS.storico,JSON.stringify(s));
+}
+
+// ---------- i tuoi ascolti ----------
+function brano(t,motivo,energia){
+  return {id:t.id,titolo:t.name,artisti:(t.artists||[]).map(a=>a.name),artistiId:(t.artists||[]).map(a=>a.id),durata:durata(t.duration_ms),
+    esplicito:!!t.explicit,link:linkSicuro(t.external_urls&&t.external_urls.spotify)||('https://open.spotify.com/track/'+t.id),motivo,energia:energia||3};
+}
+async function profilo(forza){
+  const p=leggiJ(LS.prof);
+  if(p&&p.id&&!forza&&Date.now()-p.quando<6*3600000)return p;
+  const [me,aB,aM,tB,tM,rec]=await Promise.all([
+    sp('/me'),
+    sp('/me/top/artists?time_range=short_term&limit=20'),sp('/me/top/artists?time_range=medium_term&limit=20'),
+    sp('/me/top/tracks?time_range=short_term&limit=20'),sp('/me/top/tracks?time_range=medium_term&limit=20'),
+    sp('/me/player/recently-played?limit=50')]);
+  const artisti=[],visti={};
+  for(const a of [...((aB&&aB.items)||[]),...((aM&&aM.items)||[])]){if(a&&!visti[a.id]){visti[a.id]=1;artisti.push({id:a.id,nome:a.name,generi:a.genres||[]})}}
+  const recenti=((rec&&rec.items)||[]).map(x=>x.track).filter(Boolean);
+  const top=[...((tB&&tB.items)||[]),...((tM&&tM.items)||[])];
+  const conta={};artisti.forEach((a,i)=>a.generi.forEach(g=>conta[g]=(conta[g]||0)+(40-i)));
+  const generi=Object.keys(conta).sort((x,y)=>conta[y]-conta[x]).slice(0,15);
+  const tutti=[...recenti,...top];
+  const nuovo={quando:Date.now(),id:(me&&me.id)||'',nome:(me&&me.display_name)||'',artisti:artisti.slice(0,30),generi,
+    ascoltati:[...new Set(tutti.map(t=>t.id))],ascoltatiChiavi:[...new Set(tutti.map(t=>chiaveBrano({titolo:t.name,artisti:(t.artists||[]).map(a=>a.name)})))],
+    artistiNoti:[...new Set([...artisti.map(a=>a.id),...tutti.flatMap(t=>(t.artists||[]).map(a=>a.id))])],
+    conParolacce:[...new Set(tutti.filter(t=>t.explicit).flatMap(t=>(t.artists||[]).map(a=>a.id)))],
+    nomiBrani:tutti.map(t=>({titolo:t.name,artista:((t.artists||[])[0]||{}).name||''}))};
+  if(!nuovo.id)throw new Errore('Spotify non ha detto chi sei: riprova.','rete');
+  salva(LS.prof,JSON.stringify(nuovo));
+  return nuovo;
+}
+
+// ---------- archivio privato della Centrale (per Gemini, che lavora sul Lenovo) ----------
+async function github(percorso,opz){
+  const k=leggi(LS_CENTRALE);if(!k)return {stato:0};
+  try{
+    const r=await fetch('https://api.github.com/repos/'+DATI_REPO+'/contents/'+percorso+(opz&&opz.method?'':'?t='+Date.now()),
+      Object.assign({cache:'no-store'},opz||{},{headers:Object.assign({'Authorization':'Bearer '+k,'Accept':'application/vnd.github+json'},(opz&&opz.headers)||{})}));
+    return {stato:r.status,r};
+  }catch(e){return {stato:-1};}
+}
+function idCombinazione(s){return s.mood+'-'+s.contesto+(s.strum?'-strumentale':'')}
+function ricordaCombinazione(s){
+  let u=(leggiJ(LS.usate)||[]).filter(x=>x&&x.id!==idCombinazione(s));
+  u.unshift({id:idCombinazione(s),titolo:titoloDi(MOODS,s.mood)+' per '+titoloDi(CONTESTI,s.contesto).toLowerCase(),strumentale:!!s.strum});
+  salva(LS.usate,JSON.stringify(u.slice(0,6)));
+}
+async function inviaGusti(p){
+  // Una volta al giorno al massimo: solo nomi di artisti, generi e brani (niente codici di accesso).
+  const ultimo=leggiJ(LS.gusti);
+  if(ultimo&&Date.now()-ultimo.quando<20*3600000)return;
+  const usate=leggiJ(LS.usate)||[];
+  const mood=usate.length?usate:[{id:'calmo-studio-strumentale',titolo:'Calmo per studio',strumentale:true},{id:'energico-palestra',titolo:'Energico per palestra',strumentale:false},
+    {id:'allegro-serata',titolo:'Allegro per serata',strumentale:false},{id:'concentrato-guida',titolo:'Concentrato per guida',strumentale:false}];
+  const doc={versione:2,aggiornato:new Date().toISOString(),
+    artisti:p.artisti.map(a=>({nome:a.nome,generi:a.generi.slice(0,5)})),generi:p.generi,brani:p.nomiBrani.slice(0,80),mood};
+  const prima=await github(FILE_GUSTI);
+  if(prima.stato!==200&&prima.stato!==404)return;
+  const sha=prima.stato===200?(await prima.r.json()).sha:undefined;
+  const testo=JSON.stringify(doc,null,1);
+  const contenuto=btoa(String.fromCharCode(...new TextEncoder().encode(testo)));
+  const corpo={message:'Sintonia: gusti musicali aggiornati',content:contenuto};if(sha)corpo.sha=sha;
+  const r=await github(FILE_GUSTI,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)});
+  if(r.stato===200||r.stato===201)salva(LS.gusti,JSON.stringify({quando:Date.now()}));
+}
+let GEMINI=null;
+async function leggiGemini(){
+  const r=await github(FILE_GEMINI,{headers:{'Accept':'application/vnd.github.raw+json'}});
+  if(r.stato!==200)return null;
+  try{const d=JSON.parse(await r.r.text());return d&&Array.isArray(d.liste)?d:null}catch(e){return null}
+}
+
+// ---------- scelta dei brani ----------
+const VERSIONI=/\b(slowed|reverb|sped ?up|nightcore|karaoke|8d|cover|tribute)\b/i;
+const VOCE=/\b(feat\.?|ft\.?|featuring|with)\b/i;
+function adatto(b,s,p,memo){
+  if(!b.id)return false;
+  if(p.ascoltati.includes(b.id)||p.ascoltatiChiavi.includes(chiaveBrano(b)))return false; // gia' ascoltato
+  if(memo.ids.has(b.id)||memo.chiavi.has(chiaveBrano(b)))return false;                   // gia' proposto
+  if(VERSIONI.test(b.titolo))return false;
+  if(s.strum){ // nel dubbio si scarta
+    if(b.esplicito||VOCE.test(b.titolo))return false;
+    if(b.artistiId.some(a=>p.conParolacce.includes(a)))return false;
+  }
+  return true;
+}
+async function risolvi(prop){
+  // Cerca su Spotify un brano proposto da Gemini, per avere il link giusto. Risultati ricordati sul telefono.
+  const cache=leggiJ(LS.ris)||{},chiave=norm(prop.titolo)+'|'+norm(prop.artista);
+  if(chiave in cache)return cache[chiave];
+  const q='track:'+prop.titolo+' artist:'+prop.artista;
+  const r=await sp('/search?type=track&limit=5&market=from_token&q='+encodeURIComponent(q));
+  const trovato=((r&&r.tracks&&r.tracks.items)||[]).find(t=>t&&norm(t.name).startsWith(norm(prop.titolo).slice(0,12))&&(t.artists||[]).some(a=>norm(a.name)===norm(prop.artista)||norm(a.name).includes(norm(prop.artista))));
+  const v=trovato?brano(trovato,prop.motivo?('Gemini: '+prop.motivo):'proposto da Gemini sui tuoi gusti'):null;
+  cache[chiave]=v;
+  const k=Object.keys(cache);if(k.length>400)k.slice(0,k.length-400).forEach(x=>delete cache[x]);
+  salva(LS.ris,JSON.stringify(cache));
+  return v;
+}
+function energiaDi(g){g=String(g).toLowerCase();if(g in ENERGIA)return ENERGIA[g];for(const k in ENERGIA)if(g.includes(k))return ENERGIA[k];return 3}
+function ricerche(s,p){
+  const ammesse=x=>!s.strum||!x[1];
+  const profilo=PROFILI[s.mood].filter(ammesse),ctx=PERCONTESTO[s.contesto].generi.filter(ammesse);
+  const ponti=[];
+  for(const g of p.generi)for(const k in PONTI)if(g.includes(k))PONTI[k].filter(ammesse).forEach(x=>ponti.push([x[0],'vicino a quello che ascolti ('+g+')']));
+  // Generi tuoi che coincidono con il mood o il contesto: prima scelta (ma solo se non servono brani senza voce).
+  const tuoi=s.strum?[]:p.generi.filter(g=>[...profilo,...ctx].some(x=>g.includes(x[0])||x[0].includes(g))).map(g=>[g,'un genere che ascolti spesso']);
+  const scelte=[],visto=new Set();
+  const metti=(g,motivo)=>{if(!visto.has(g)){visto.add(g);scelte.push({q:'genre:"'+g+'"',motivo,energia:energiaDi(g)})}};
+  mescola(tuoi).slice(0,3).forEach(x=>metti(x[0],x[1]));
+  mescola(ponti).slice(0,2).forEach(x=>metti(x[0],x[1]));
+  // Mood e contesto alternati.
+  const a=mescola(profilo),b=mescola(ctx);
+  for(let i=0;i<Math.max(a.length,b.length);i++){
+    if(a[i])metti(a[i][0],'adatto al mood ('+a[i][0]+')');
+    if(b[i])metti(b[i][0],'adatto a '+titoloDi(CONTESTI,s.contesto).toLowerCase()+' ('+b[i][0]+')');
+  }
+  return scelte;
+}
+function ordina(lista,ordine){
+  if(ordine==='costante')return mescola(lista);
+  const su=mescola(lista).sort((x,y)=>x.energia-y.energia);
+  if(ordine==='crescendo')return su;
+  if(ordine==='calando')return su.reverse();
+  // onda: sale e scende
+  const pari=su.filter((_,i)=>i%2===0),dispari=su.filter((_,i)=>i%2===1).reverse();
+  return [...pari,...dispari];
+}
+async function costruisci(s,p,stato){
+  const memo=giaProposti(),quanti=s.numero;
+  const fuori=[],perArtista={},titoli=new Set(),maxNoti=Math.ceil(quanti*0.3);let noti=0;
+  const aggiungi=b=>{
+    if(!b||fuori.length>=quanti||!adatto(b,s,p,memo))return;
+    const a=b.artistiId[0]||b.artisti[0],t=chiaveBrano(b);
+    if(titoli.has(t)||(perArtista[a]||0)>=2)return;
+    // Privilegia artisti nuovi: al massimo il 30% della lista da artisti che ascolti gia'.
+    const noto=b.artistiId.some(x=>p.artistiNoti.includes(x));
+    if(noto&&noti>=maxNoti)return;
+    if(noto)noti++;
+    titoli.add(t);perArtista[a]=(perArtista[a]||0)+1;fuori.push(b);
+  };
+  // 1) Proposte di Gemini (preparate sul Lenovo dai tuoi gusti), se ci sono per questa combinazione.
+  const lg=GEMINI&&(GEMINI.liste.find(l=>l.id===idCombinazione(s))||GEMINI.liste.find(l=>String(l.id).startsWith(s.mood+'-'+s.contesto)));
+  if(lg&&Array.isArray(lg.brani)){
+    for(const prop of lg.brani.slice(0,Math.min(10,Math.ceil(quanti/2)))){
+      if(!prop||!prop.titolo||!prop.artista)continue;
+      try{const b=await risolvi({titolo:String(prop.titolo).slice(0,120),artista:String(prop.artista).slice(0,80),motivo:String(prop.motivo||'').slice(0,80)});if(b)b.energia=3;aggiungi(b);}
+      catch(e){if(e.tipo==='limite'||e.tipo==='permesso'||e.tipo==='accesso')throw e;}
+    }
+  }
+  // 2) Ricerche per genere (Spotify ne da' al massimo 10 per volta), a giri, finche' la lista e' piena.
+  const rs=ricerche(s,p),maxChiamate=Math.ceil(quanti/2)+10;let chiamate=0;
+  for(let giro=0;giro<5&&fuori.length<quanti&&chiamate<maxChiamate;giro++){
+    for(const r of rs){
+      if(fuori.length>=quanti||chiamate>=maxChiamate)break;
+      const off=giro*10+Math.floor(Math.random()*3)*50;
+      chiamate++;stato(fuori.length,quanti);
+      const res=await sp('/search?type=track&limit=10&market=from_token&offset='+off+'&q='+encodeURIComponent(r.q));
+      mescola((res&&res.tracks&&res.tracks.items)||[]).filter(Boolean).forEach(t=>aggiungi(brano(t,r.motivo,r.energia)));
+      await attesa(120); // un po' di respiro tra una richiesta e l'altra
+    }
+  }
+  return ordina(fuori,PERCONTESTO[s.contesto].ordine);
+}
+
+// ---------- schermate ----------
+const PREDEFINITE={mood:'calmo',contesto:'studio',strum:true,numero:20};
+let SCELTE=Object.assign({},PREDEFINITE,leggiJ(LS.scelte)||{});
+if(!MOODS.find(x=>x.id===SCELTE.mood))SCELTE.mood=PREDEFINITE.mood;
+if(!CONTESTI.find(x=>x.id===SCELTE.contesto))SCELTE.contesto=PREDEFINITE.contesto;
+if(!NUMERI.includes(+SCELTE.numero))SCELTE.numero=PREDEFINITE.numero;
+let OCCUPATO=false;
+
+function gruppo(nome,campo,voci){
+  return '<div class="cg">'+esc(nome)+'</div><div class="pills" role="group" aria-label="'+esc(nome)+'">'+
+    voci.map(v=>'<button data-c="'+campo+'" data-v="'+esc(String(v.id))+'" aria-pressed="'+(String(SCELTE[campo])===String(v.id))+'">'+esc(v.titolo)+'</button>').join('')+'</div>';
+}
+function mostraForm(){
+  $('form').innerHTML='<div class="card">'
+    +gruppo('Mood','mood',MOODS)
+    +gruppo('Contesto','contesto',CONTESTI)
+    +gruppo('Solo strumentale','strum',[{id:true,titolo:'Sì'},{id:false,titolo:'No'}])
+    +gruppo('Numero di brani','numero',NUMERI.map(n=>({id:n,titolo:String(n)})))
+    +'<button class="pri" id="prep" style="width:100%">Prepara la lista</button></div>';
+  document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{
+    const c=b.getAttribute('data-c'),v=b.getAttribute('data-v');
+    SCELTE[c]=c==='strum'?v==='true':c==='numero'?+v:v;
+    if(c==='contesto'&&v==='studio')SCELTE.strum=true;
+    salva(LS.scelte,JSON.stringify(SCELTE));if(collegato())mostraForm();else mostra();
+  });
+  $('prep').onclick=()=>{avviso('');prepara();};
+  if(OCCUPATO)$('prep').disabled=true;
+}
+function nomePlaylist(s){return PREFISSO+' · '+titoloDi(MOODS,s.mood)+' · '+titoloDi(CONTESTI,s.contesto)+(s.strum?' · strumentale':'')}
+function elenco(br,s){
+  let h='<div class="card"><div class="cg">'+br.length+(br.length===1?' brano':' brani')+' · '+esc(titoloDi(MOODS,s.mood))+' · '+esc(titoloDi(CONTESTI,s.contesto))+(s.strum?' · solo strumentali':'')+'</div>';
+  if(!br.length)h+='<p class="mu">Non ho trovato brani nuovi adatti. Prova un altro mood o contesto.</p>';
+  h+=br.map((b,i)=>{const u=linkSicuro(b.link)||linkCerca(b),lbl=linkSicuro(b.link)?'Apri':'Cerca';
+    return '<div class="brano"><span class="n">'+(i+1)+'</span><div class="t"><b>'+esc(b.titolo)+'</b><span>'+esc((b.artisti||[]).join(', '))+'</span>'+(b.motivo?'<i>'+esc(b.motivo)+'</i>':'')+'</div><span class="d">'+esc(b.durata||'')+'</span>'
+    +'<a class="btn" href="'+esc(u)+'" target="_blank" rel="noopener">'+lbl+'</a></div>'}).join('');
+  return h+'</div>';
+}
+function collegaCard(){
+  const cid=leggi(LS.cid)||'';
+  return '<div class="card setup"><h2>Collega il tuo Spotify</h2>'
+   +'<div>Incolla il "Client ID" della tua app su Spotify for Developers (resta solo su questo telefono), poi premi "Accedi con Spotify".</div>'
+   +'<input id="cid" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client ID (32 lettere e numeri)" value="'+esc(cid)+'">'
+   +'<div id="cide" class="err" hidden>Il Client ID è fatto di 32 lettere e numeri: controlla di averlo copiato tutto.</div>'
+   +'<button class="pri" id="acc">Accedi con Spotify</button>'
+   +'<div class="mu">Indirizzo di ritorno da scrivere su Spotify:</div><code id="rit">'+esc(RITORNO)+'</code>'
+   +'<div class="riga"><button id="cop">Copia indirizzo</button></div>'
+   +'<div class="mu">Sintonia legge i tuoi ascolti e può creare playlist private sue (nome che inizia con "Sintonia"). Le tue altre playlist non le tocca mai.</div></div>';
+}
+function legaCollega(){
+  $('acc').onclick=()=>{const v=$('cid').value.trim();if(!/^[0-9a-f]{32}$/i.test(v)){$('cide').hidden=false;return;}salva(LS.cid,v);accedi();};
+  $('cop').onclick=async()=>{try{await navigator.clipboard.writeText(RITORNO);$('cop').textContent='Copiato';}catch(e){$('cop').textContent='Tieni premuto sul testo per copiarlo';}};
+}
+function piede(p){
+  if(!collegato()){$('piede').innerHTML='';return;}
+  const n=giaProposti().ids.size;
+  $('piede').innerHTML=(p&&p.nome?'<span>Collegato come '+esc(p.nome)+'</span>':'<span>Spotify collegato</span>')
+    +'<span>· '+n+' brani già proposti (non tornano)</span>'
+    +'<button class="lnk" id="azz">Azzera memoria</button><button class="lnk" id="sco">Scollega</button>';
+  $('sco').onclick=()=>{if(confirm('Scollegare Spotify da Sintonia su questo telefono?')){scollega(false);avviso('');mostra();}};
+  $('azz').onclick=()=>{if(confirm('Dimenticare i brani già proposti? Potranno tornare nelle prossime liste.')){cancella(LS.storico);piede(p);}};
+}
+
+function mostra(){
+  mostraForm();
+  if(!collegato()){
+    const s=SCELTE,br=ESEMPIO[s.mood]||[];
+    $('app').innerHTML='<div class="prova"><b>Dati di prova</b>Spotify non è ancora collegato: questi brani sono solo esempi, non scelti sui tuoi gusti.</div>'+elenco(br,s)+collegaCard();
+    $('prep').onclick=()=>{avviso('Prima collega Spotify qui sotto: poi la lista sarà scelta sui tuoi ascolti.','err');};
+    legaCollega();piede(null);return;
+  }
+  const l=leggiJ(LS.lista);
+  if(l&&l.brani){mostraLista(l);return;}
+  $('app').innerHTML=puoCreare()?'':ricollegaCard();legaRicollega();
+  piede(leggiJ(LS.prof));
+}
+function ricollegaCard(){
+  return '<div class="card"><h2>Serve un permesso in più</h2><div class="mu">Per creare playlist, Sintonia deve chiedere a Spotify il permesso di creare playlist private sue. Le tue altre playlist restano intoccabili.</div>'
+    +'<div class="azioni"><button class="pri" id="ric">Ricollega Spotify</button></div></div>';
+}
+function legaRicollega(){const b=$('ric');if(b)b.onclick=()=>accedi();}
+
+async function prepara(){
+  if(OCCUPATO)return;OCCUPATO=true;$('prep').disabled=true;
+  const s=Object.assign({},SCELTE);
+  $('app').innerHTML='<div class="card mu" id="att">Sto scegliendo i brani…</div>';
+  try{
+    const p=await profilo(false);piede(p);
+    if(leggi(LS_CENTRALE)){ricordaCombinazione(s);inviaGusti(p).catch(()=>{});if(!GEMINI)GEMINI=await leggiGemini();}
+    const br=await costruisci(s,p,(n,t)=>{const a=$('att');if(a)a.textContent='Sto scegliendo i brani… '+n+' di '+t;});
+    ricordaProposti(br);
+    const lista={quando:Date.now(),scelte:s,brani:br};
+    salva(LS.lista,JSON.stringify(lista));
+    mostraLista(lista);
+  }catch(e){
+    if(!collegato()){mostra();return;}
+    $('app').innerHTML='<div class="card err">'+esc(e.tipo==='rete'&&!navigator.onLine?'Sei offline: riprova quando hai connessione.':e.message)+'</div>';
+  }finally{OCCUPATO=false;const b=$('prep');if(b)b.disabled=false;}
+}
+
+async function mostraLista(l){
+  const s=l.scelte,nome=nomePlaylist(s);
+  let h='<div class="prova"><b>Prova</b>Questa è solo un\'anteprima: su Spotify non è stato creato niente.</div>'+elenco(l.brani,s);
+  h+='<div class="card" id="crea"><div class="mu">Controllo le playlist di Sintonia…</div></div>';
+  $('app').innerHTML=h;piede(leggiJ(LS.prof));
+  if(!l.brani.length){$('crea').remove();return;}
+  if(!puoCreare()){$('crea').outerHTML=ricollegaCard();legaRicollega();return;}
+  let esistente=null;
+  try{
+    const p=await profilo(false);
+    await trovaMie(p.id);
+    esistente=[...MIE.values()].find(x=>x.nome===nome)||null;
+  }catch(e){$('crea').innerHTML='<div class="err">'+esc(e.message)+'</div>';return;}
+  let c='<h2>Ti piace?</h2>';
+  if(esistente){
+    c+='<div class="mu">Hai già la playlist «'+esc(nome)+'» creata da Sintonia.</div><div class="azioni">'
+      +'<button class="pri" id="agg1">Aggiorna «'+esc(nome)+'» con questi brani</button>'
+      +'<button id="nuova">Crea una playlist nuova</button></div>';
+  }else{
+    c+='<div class="azioni"><button class="pri" id="nuova">Crea la playlist «'+esc(nome)+'»</button></div>';
+  }
+  c+='<div class="mu">La playlist è privata. Sintonia non tocca le altre tue playlist.</div>';
+  $('crea').innerHTML=c;
+  if(esistente)$('agg1').onclick=()=>esegui(l,'aggiorna',esistente);
+  $('nuova').onclick=()=>esegui(l,'nuova',esistente);
+}
+
+async function esegui(l,modo,esistente){
+  if(OCCUPATO)return;OCCUPATO=true;
+  const box=$('crea');box.querySelectorAll('button').forEach(b=>b.disabled=true);
+  const s=l.scelte,uris=l.brani.filter(b=>b.id).map(b=>'spotify:track:'+b.id);
+  const oggi=new Date().toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+  try{
+    const p=await profilo(false);
+    let pl,nome;
+    if(modo==='aggiorna'){
+      await trovaMie(p.id); // ricontrollo subito prima di scrivere
+      if(!MIE.has(esistente.id))throw new Errore('Quella playlist non risulta più creata da Sintonia: non la tocco.','regola');
+      await scrivi('sostituisci',esistente.id,{uris});
+      pl=MIE.get(esistente.id);nome=pl.nome;
+    }else{
+      nome=nomePlaylist(s)+(esistente?' · '+oggi:'');
+      const desc='Creata da Sintonia il '+oggi+': '+titoloDi(MOODS,s.mood).toLowerCase()+', '+titoloDi(CONTESTI,s.contesto).toLowerCase()+(s.strum?', solo strumentale':'')+'.';
+      const nuova=await scrivi('crea',null,{name:nome,description:desc});
+      if(!eSintonia(nuova,p.id))throw new Errore('Spotify ha risposto in modo strano: non aggiungo brani.','regola');
+      MIE.set(nuova.id,{id:nuova.id,nome:nuova.name,link:linkSicuro(nuova.external_urls&&nuova.external_urls.spotify)});
+      await scrivi('aggiungi',nuova.id,{uris});
+      pl=MIE.get(nuova.id);
+      const mie=leggiJ(LS.mie)||[];mie.unshift({id:nuova.id,nome:nuova.name,quando:Date.now()});salva(LS.mie,JSON.stringify(mie.slice(0,50)));
+    }
+    const link=(pl&&pl.link)||('https://open.spotify.com/playlist/'+(pl&&pl.id));
+    box.innerHTML='<h2 class="okc">Fatto!</h2><div>«'+esc(nome)+'» '+(modo==='aggiorna'?'aggiornata':'creata')+' con '+uris.length+' brani.</div>'
+      +'<div class="azioni"><a class="btn pri" href="'+esc(link)+'" target="_blank" rel="noopener">Apri in Spotify</a></div>';
+    cancella(LS.lista);
+  }catch(e){
+    box.innerHTML='<div class="err">'+esc(e.message)+'</div>'+(e.tipo==='permesso'?'<div class="azioni"><button class="pri" id="ric">Ricollega Spotify</button></div>':'');
+    legaRicollega();
+  }finally{OCCUPATO=false;}
+}
+
+function novita(){
+  if(leggi(LS.nov)===VERSIONE)return;
+  $('novv').textContent=VERSIONE;$('nov').hidden=false;
+  const chiudi=()=>{$('nov').hidden=true;salva(LS.nov,VERSIONE);document.removeEventListener('keydown',tasto)};
+  const tasto=e=>{if(e.key==='Enter'||e.key==='Escape')chiudi()};
+  $('novok').onclick=chiudi;$('nov').onclick=e=>{if(e.target===$('nov'))chiudi()};document.addEventListener('keydown',tasto);
+}
+
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>r.update().catch(()=>{})).catch(()=>{});}
+(async()=>{await ritornoDaSpotify();mostra();novita();})();
+</script>
+</body>
+</html>
