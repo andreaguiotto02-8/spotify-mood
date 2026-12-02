@@ -89,6 +89,7 @@ details.leggi{background:var(--pan);border:1px solid var(--line);border-radius:1
 <div class="velo" id="nov" hidden><div class="card">
   <h2>Novità <span class="mu" id="novv"></span></h2>
   <ul>
+    <li>Ora vanno bene anche le nuove chiavi Gemini che iniziano con "AQ". Dopo "Salva" l'app prova subito la chiave e ti dice se Google la accetta.</li>
     <li>Ora la playlist la sceglie Gemini, partendo dai brani e dagli artisti che ascolti davvero: non più brani a caso.</li>
     <li>Sintonia tiene i tuoi ascolti in un archivio privato, solo sul tuo telefono.</li>
     <li>Dopo ogni playlist guarda cosa ascolti fino in fondo e cosa salti, e con 👍 e 👎 puoi dirle cosa ti piace: la volta dopo va meglio.</li>
@@ -100,7 +101,7 @@ details.leggi{background:var(--pan);border:1px solid var(--line);border-radius:1
 
 <script>
 'use strict';
-const VERSIONE='2.1.0';
+const VERSIONE='2.2.0';
 // Permessi: leggere gli ascolti (piu' ascoltati, recenti, brani salvati), leggere l'elenco delle tue playlist
 // (per riconoscere quelle di Sintonia) e creare/modificare playlist PRIVATE.
 // Le regole piu' sotto limitano le modifiche alle sole playlist di Sintonia.
@@ -480,7 +481,20 @@ async function profilo(forza){
 // ---------- Gemini: sceglie i brani partendo dai tuoi gusti (la chiave resta solo su questo telefono) ----------
 function pulisciChiave(testo){
   const k=String(testo||'').replace(/[​-‍⁠﻿\s]+/g,'');
-  return /^[A-Za-z0-9_-]{30,80}$/.test(k)?k:'';
+  // Controllo largo: le chiavi nuove di Google iniziano con "AQ" (non solo "AIza"). Basta un testo lungo, senza spazi.
+  return /^[A-Za-z0-9_.:~+\/=-]{20,400}$/.test(k)?k:'';
+}
+// Prova vera: una domanda minima a Gemini. Torna 'ok', 'chiave' (Google la rifiuta) o 'altro' (rete/limite: la chiave resta salvata).
+async function provaChiave(k){
+  try{
+    const r=await fetch(GEMINI_API+'gemini-flash-lite-latest:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:'Rispondi solo: ok'}]}],generationConfig:{maxOutputTokens:8}})});
+    if(r.ok)return 'ok';
+    let j=null;try{j=await r.json()}catch(e){}
+    const t=String(j&&j.error&&j.error.message||'')+JSON.stringify(j&&j.error&&j.error.details||'');
+    if(r.status===401||r.status===403||(r.status===400&&/api key|api_key_invalid|expired/i.test(t)))return 'chiave';
+    return 'altro';
+  }catch(e){return 'altro'}
 }
 function chiaveGemini(){return pulisciChiave(leggi(LS.gem))}
 const lineaBrani=(lista,max)=>lista.slice(0,max).map(b=>(b.titolo||b.t)+' - '+(b.artista||b.a)).join('; ');
@@ -764,7 +778,7 @@ function chiaveCard(){
    +'<li>Premi "Create API key" (o copia una chiave che hai già).</li>'
    +'<li>Torna qui, incollala nella casella e premi "Salva".</li></ol>'
    +'<input id="gk" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Incolla qui la chiave Gemini">'
-   +'<div id="gke" class="err" hidden>Questa non sembra una chiave Gemini: è un testo lungo, senza spazi, che di solito inizia con "AIza". Ricopiala da Google AI Studio.</div>'
+   +'<div id="gke" class="err" hidden>La chiave sembra troppo corta o ha caratteri strani. Ricopiala intera da Google AI Studio (può iniziare con "AIza" o con "AQ").</div>'
    +'<div class="riga"><button class="pri" id="gsalva">Salva</button><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Apri Google AI Studio</a>'
    +(ha?'<button id="gtogli">Togli la chiave</button><button id="gannulla">Annulla</button>':'')+'</div>'
    +'<div class="mu">Se hai già una chiave Gemini (per esempio quella creata per Simapex) puoi incollare la stessa.</div></div>';
@@ -801,7 +815,18 @@ function extra(){
   if($('gsalva'))$('gsalva').onclick=()=>{
     const k=pulisciChiave($('gk').value);
     if(!k){$('gke').hidden=false;return;}
-    salva(LS.gem,k);MOSTRA_CHIAVE=false;avviso('Chiave Gemini salvata su questo telefono. Ora premi "Prepara la lista".','okc');extra();piede(leggiJ(LS.prof));
+    const b=$('gsalva');b.disabled=true;b.textContent='Provo con Gemini…';
+    salva(LS.gem,k);
+    provaChiave(k).then(esito=>{
+      if(esito==='chiave'){
+        b.disabled=false;b.textContent='Salva';
+        $('gke').textContent='Google dice che questa chiave non va. Controlla di averla copiata tutta da Google AI Studio (oppure creane una nuova) e incollala di nuovo.';$('gke').hidden=false;
+        avviso('Gemini ha rifiutato la chiave: non funziona ancora.','err');return;
+      }
+      MOSTRA_CHIAVE=false;
+      avviso(esito==='ok'?'Chiave Gemini salvata e provata: funziona! Ora premi "Prepara la lista".':'Chiave salvata, ma adesso non riesco a provarla (internet o limite di Google). Prova a preparare la lista.','okc');
+      extra();piede(leggiJ(LS.prof));
+    });
   };
   if($('gtogli'))$('gtogli').onclick=()=>{if(confirm('Togliere la chiave Gemini da questo telefono?')){cancella(LS.gem);MOSTRA_CHIAVE=false;extra();piede(leggiJ(LS.prof));}};
   if($('gannulla'))$('gannulla').onclick=()=>{MOSTRA_CHIAVE=false;extra();};
