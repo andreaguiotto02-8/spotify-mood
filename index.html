@@ -101,23 +101,25 @@ details.leggi{background:var(--pan);border:1px solid var(--line);border-radius:1
 <div class="velo" id="nov" hidden><div class="card">
   <h2>Novità <span class="mu" id="novv"></span></h2>
   <ul>
-    <li>Nuova scheda «Il tuo gusto»: ti mostra i tuoi 10 artisti principali, i generi e quanti brani ha letto Sintonia, da quali fonti. Se una lettura non funziona compare un avviso rosso con il tasto per ricollegare Spotify.</li>
-    <li>I consigli ora partono davvero dai tuoi ascolti: Sintonia legge più brani e artisti (breve, medio e lungo periodo, ultimi ascolti, brani salvati) e non ignora più in silenzio una lettura andata male.</li>
-    <li>Sotto ogni brano c'è una riga che dice perché te lo propone, rispetto a quello che ascolti.</li>
-    <li>Se un artista non è tra i tuoi ascolti, il brano è segnato come «Scoperta» e dice a quale tuo artista somiglia: mai brani a caso.</li>
-    <li>Se Gemini sbaglia o propone brani che non esistono, ne chiede altri invece di lasciare la lista corta.</li>
+    <li>Nuove playlist fisse di Sintonia: «Tempo libero», «In macchina», «Sera calma», «Giorno allegro», «Novità» (solo musica nuova) e «Ricordi» (i brani di una volta che non ascolti da tempo). Le crea e le tiene aggiornate da sola il PC Lenovo, anche a telefono spento: ogni volta cambia solo una parte dei brani.</li>
+    <li>Non devi dare voti: Sintonia impara dai brani che salti, che ascolti fino in fondo, che riascolti, dai Preferiti (il cuore) e da quelli che togli da una playlist. 👍 / 👎 restano solo un extra facoltativo.</li>
+    <li>Nuova scheda «Le tue vecchie playlist»: vedi l'elenco con i nomi e, quando le 6 nuove sono pronte, un tasto «Togli queste N playlist» le toglie dalla libreria. Sintonia non toglie mai niente da sola.</li>
+    <li>Nuovo permesso su Spotify per quel tasto: dopo l'aggiornamento premi una volta «Ricollega Spotify» e «Accetta».</li>
+  
   </ul>
   <button class="pri" id="novok">Ok, ho capito</button>
 </div></div>
 
 <script>
 'use strict';
-const VERSIONE='2.3.0';
+const VERSIONE='2.4.0';
 // Permessi: leggere gli ascolti (piu' ascoltati, recenti, brani salvati), leggere l'elenco delle tue playlist
 // (per riconoscere quelle di Sintonia) e creare/modificare playlist PRIVATE.
+// Per "smettere di seguire" le vecchie playlist (solo dopo il tuo tocco su «Togli queste N playlist») Spotify vuole
+// anche playlist-modify-public e user-library-modify: l'app li usa SOLO per quel tasto (vedi scrivi('togli')).
 // Le regole piu' sotto limitano le modifiche alle sole playlist di Sintonia.
-const PERMESSI='user-read-recently-played user-top-read user-library-read playlist-read-private playlist-modify-private';
-const SERVE_PER_CREARE='playlist-modify-private', SERVE_LIBRERIA='user-library-read';
+const PERMESSI='user-read-recently-played user-top-read user-library-read playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public user-library-modify';
+const SERVE_PER_CREARE='playlist-modify-private', SERVE_LIBRERIA='user-library-read', SERVE_PER_TOGLIERE=['playlist-modify-public','user-library-modify'];
 const PREFISSO='Sintonia';
 const AUTH='https://accounts.spotify.com/authorize', TOKEN='https://accounts.spotify.com/api/token', API='https://api.spotify.com/v1';
 const GEMINI_API='https://generativelanguage.googleapis.com/v1beta/models/';
@@ -125,7 +127,7 @@ const P='sintonia_';
 // Tutto cio' che segue resta SOLO nella memoria di questo telefono (mai caricato su archivi o siti).
 const LS={cid:P+'client_id',tok:P+'token',ver:P+'verifier',sta:P+'state',nov:P+'novita',ris:P+'risolti',
   prof:P+'profilo',scelte:P+'scelte',storico:P+'storico',lista:P+'lista',mie:P+'playlist_mie',
-  gem:P+'gemini_chiave',arch:P+'archivio',fb:P+'giudizi',info:P+'info_vista'};
+  gem:P+'gemini_chiave',arch:P+'archivio',fb:P+'giudizi',info:P+'info_vista',tolte:P+'tolte'};
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+VERSIONE;
 // Indirizzo di ritorno: deve coincidere ESATTAMENTE con quello scritto su Spotify (barra finale compresa).
@@ -225,6 +227,7 @@ function msgAccesso(j,stato){
 function collegato(){const t=leggiJ(LS.tok);return !!(t&&t.refresh&&clientId())}
 function haPermesso(p){const t=leggiJ(LS.tok);return !!(t&&String(t.scope||'').split(' ').includes(p))}
 function puoCreare(){return haPermesso(SERVE_PER_CREARE)}
+function puoTogliere(){return SERVE_PER_TOGLIERE.every(haPermesso)}
 
 async function accedi(){
   const cid=clientId();
@@ -313,7 +316,8 @@ async function sp(percorso,opz){
     if(r.status===401)throw new Errore('Il collegamento con Spotify non è più valido: premi "Ricollega Spotify".','permesso',401);
     if(r.status>=500)throw new Errore('Spotify in questo momento non risponde. Riprova tra qualche minuto.','rete',r.status);
     if(!r.ok)throw new Errore('Spotify non ha accettato questa richiesta. Riprova; se succede ancora, premi "Ricollega Spotify".','permesso',r.status);
-    return r.json();
+    const testo=await r.text();
+    try{return testo?JSON.parse(testo):null}catch(e){return null}
   }
 }
 
@@ -332,7 +336,18 @@ async function trovaMie(mioId){
   }
   return MIE;
 }
+// L'UNICA eccezione: «Togli queste N playlist». Una playlist si toglie dalla libreria (si smette di seguirla) solo se:
+// (1) Otto ha toccato quel tasto adesso (TOGLI_OK si riempie solo li'), (2) e' stata letta da Spotify in questa sessione (TOGLIBILI),
+// (3) il suo nome NON inizia con "Sintonia". Non tocca mai i brani dentro le playlist.
+const TOGLIBILI=new Map(), TOGLI_OK=new Set();
 async function scrivi(tipo,playlistId,dati){
+  if(tipo==='togli'){
+    const id=String(playlistId||''),x=TOGLIBILI.get(id);
+    if(!/^[A-Za-z0-9]{10,40}$/.test(id)||!x||!TOGLI_OK.has(id)||String(x.nome).startsWith(PREFISSO))
+      throw new Errore('Sintonia toglie una playlist solo se tocchi «Togli queste playlist» e non è una sua.','regola');
+    if(!puoTogliere())throw new Errore('Per togliere le playlist serve un permesso in più: premi "Ricollega Spotify".','permesso');
+    return sp('/me/library?uris='+encodeURIComponent('spotify:playlist:'+id),{metodo:'DELETE'});
+  }
   if(!puoCreare())throw new Errore('Per creare playlist serve un permesso in più: premi "Ricollega Spotify".','permesso');
   if(tipo==='crea'){
     if(!String(dati.name||'').startsWith(PREFISSO))throw new Errore('Sintonia crea solo playlist che iniziano con "Sintonia".','regola');
@@ -888,10 +903,11 @@ function legaCollega(){
 function infoCard(){
   const aperta=!leggi(LS.info);
   return '<details class="leggi" id="leggi"'+(aperta?' open':'')+'><summary>Cosa legge Sintonia dei tuoi ascolti</summary>'
-   +'<div class="card mini"><h2>Cosa legge</h2><p>I brani e gli artisti che ascolti di più (ultime settimane, mesi e da sempre), gli ultimi 50 brani ascoltati e i brani che hai salvato nella tua raccolta su Spotify.</p></div>'
+   +'<div class="card mini"><h2>Cosa legge</h2><p>I brani e gli artisti che ascolti di più (ultime settimane, mesi e da sempre), gli ultimi 50 brani ascoltati, i brani nei Preferiti e l\'elenco delle tue playlist (solo per mostrartelo e, se tocchi il tasto, togliere le vecchie).</p></div>'
    +'<div class="card mini"><h2>Dove restano</h2><p>In un archivio privato dentro questo telefono. Non vengono mai pubblicati. A Gemini arrivano solo titoli e nomi di artisti: mai il tuo nome, la tua email o i codici di accesso.</p></div>'
-   +'<div class="card mini"><h2>Come impara</h2><p>Dopo ogni playlist guarda cosa hai ascoltato fino in fondo, cosa hai interrotto e cosa hai saltato (è una stima fatta dagli ascolti di Spotify). In più c\'è il tuo tocco 👍 / 👎 sul brano. La volta dopo ne tiene conto.</p></div>'
-   +'<div class="card mini"><h2>Cosa non fa</h2><p>Non modifica le tue altre playlist: crea e cambia solo quelle che iniziano con "Sintonia". Non cambia niente nella tua musica.</p></div>'
+   +'<div class="card mini"><h2>Come impara (senza che tu faccia niente)</h2><p>Non devi dare voti. Sintonia capisce da sola dai segnali che già dai: i brani che <b>salti</b> (li ascolti poco rispetto alla durata), quelli che ascolti <b>fino in fondo</b>, quelli che <b>riascolti</b>, quelli che aggiungi ai <b>Preferiti</b> (il cuore di Spotify) e quelli che <b>togli</b> da una playlist. I brani saltati più volte escono dalle playlist; i Preferiti restano.</p></div>'
+   +'<div class="card mini"><h2>Quando guarda</h2><p>Spotify non dice i salti e mostra solo gli ultimi 50 brani ascoltati: per questo il PC Lenovo legge i tuoi ascolti ogni ora e stima i salti dal tempo ascoltato contro la durata del brano (è una stima: un salto prima dei 30 secondi Spotify non lo registra). Anche quando apri Sintonia sul telefono guarda gli ultimi ascolti. I tasti 👍 / 👎 sono solo un extra facoltativo: non servono mai e non ti vengono mai richiesti.</p></div>'
+   +'<div class="card mini"><h2>Cosa non fa</h2><p>Non modifica i brani delle tue altre playlist: crea e cambia solo quelle che iniziano con "Sintonia". Le vecchie le toglie dalla libreria solo se tocchi tu «Togli queste playlist», dopo aver visto l\'elenco.</p></div>'
    +'</details>';
 }
 function chiaveCard(){
@@ -921,7 +937,7 @@ function andamentoCard(){
       +dett.map(d=>'<div class="brano"><div class="t"><b>'+esc(d.b.t)+'</b><span>'+esc(d.b.a)+'</span>'+(d.b.w?'<i class="why">'+esc(d.b.w)+'</i>':'')+(d.esito?'<i>'+esc(nomi[d.esito]||'')+'</i>':'')+tastiVoto(d.b.t,d.b.a,d.b.id)+'</div></div>').join('')+'</details>';
   }).join('');
   return '<div class="card" id="andamento"><h2>Come sono andate le tue playlist</h2>'
-    +'<div class="mu">Sintonia guarda cosa ascolti davvero (è una stima) e la volta dopo ne tiene conto. Tocca 👍 o 👎 per dirglielo tu.</div>'+righe
+    +'<div class="mu">Sintonia guarda cosa ascolti davvero (è una stima) e la volta dopo ne tiene conto. I tasti 👍 / 👎 sono facoltativi: non servono e Sintonia non te li chiede.</div>'+righe
     +'<div class="azioni"><button id="asc">Controlla i miei ascolti adesso</button></div></div>';
 }
 // ---------- "Il tuo gusto": cosa ha letto Sintonia e se qualche lettura non funziona ----------
@@ -970,14 +986,122 @@ async function rileggi(){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('button[data-az]');if(!b)return;
-  if(b.getAttribute('data-az')==='ricollega')accedi();else rileggi();
+  const az=b.getAttribute('data-az');if(az==='libreria')return;if(az==='ricollega')accedi();else rileggi();
 });
+// ---------- le 6 playlist fisse (le crea e le tiene aggiornate il PC Lenovo) e le vecchie playlist da togliere ----------
+// Le 6 playlist si chiamano «Sintonia · ...». Il PC Lenovo le crea e le rinnova a piccole parti, anche a telefono spento;
+// questa pagina le mostra e, solo con il tuo tocco, toglie dalla libreria le VECCHIE (si smette di seguirle).
+const FISSE=[{id:'tempo-libero',nome:'Tempo libero',desc:'Sottofondo per il tempo libero'},{id:'in-macchina',nome:'In macchina',desc:'Per i viaggi in auto'},
+ {id:'sera-calma',nome:'Sera calma',desc:'Molto rilassante, per la sera'},{id:'giorno-allegro',nome:'Giorno allegro',desc:'Allegra ed energica, per il giorno'},
+ {id:'novita',nome:'Novità',desc:'Solo musica nuova, uscite recenti'},{id:'ricordi',nome:'Ricordi',desc:'I brani di una volta che non ascolti da tempo'}];
+const nomeFissa=f=>PREFISSO+' · '+f.nome;
+const LIB={stato:'',lista:[],errore:null,mioId:'',tolte:null};
+const SEL=new Set();let SEL_PRONTA=false;
+async function leggiLibreria(){
+  LIB.stato='carico';
+  try{
+    const p=await profilo(false);LIB.mioId=p.id;
+    const tutte=[];
+    for(let off=0;off<400;off+=50){
+      const r=await sp('/me/playlists?limit=50&offset='+off);
+      const it=((r&&r.items)||[]).filter(Boolean);tutte.push(...it);
+      if(it.length<50||!(r&&r.next))break;
+    }
+    const num=x=>(x&&typeof x.total==='number')?x.total:null;
+    LIB.lista=tutte.filter(x=>x.id).map(x=>({id:x.id,nome:String(x.name||''),prop:(x.owner&&x.owner.id)||'',propNome:(x.owner&&x.owner.display_name)||'',
+      pubblica:x.public===true,collab:!!x.collaborative,n:num(x.items)!==null?num(x.items):num(x.tracks),desc:String(x.description||''),link:linkSicuro(x.external_urls&&x.external_urls.spotify)}));
+    TOGLIBILI.clear();LIB.lista.forEach(x=>{if(!x.nome.startsWith(PREFISSO))TOGLIBILI.set(x.id,x)});
+    // Scelta iniziale: tutte le vecchie, tranne «Fattanza» (serve da esempio per «Sera calma») e quelle fatte da Spotify (consigli automatici).
+    if(!SEL_PRONTA){SEL.clear();TOGLIBILI.forEach(x=>{if(!/fattanza/i.test(x.nome)&&x.prop!=='spotify')SEL.add(x.id)});SEL_PRONTA=true;}
+    [...SEL].forEach(id=>{if(!TOGLIBILI.has(id))SEL.delete(id)});
+    LIB.stato='ok';LIB.errore=null;
+  }catch(e){LIB.stato='errore';LIB.errore=e;}
+}
+function giroDi(desc){
+  const m=String(desc||'').match(/ultimo giro: (\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/);
+  return m?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]):null;
+}
+const quandoTxt=d=>d.toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function fisseCard(){
+  if(LIB.stato==='carico'||!LIB.stato)return '<div class="card" id="fisse"><h2>Le tue playlist Sintonia</h2><div class="mu">Leggo le tue playlist…</div></div>';
+  if(LIB.stato==='errore')return '<div class="card" id="fisse"><h2>Le tue playlist Sintonia</h2><div class="err">'+esc(testoErrore(LIB.errore))+'</div><div class="azioni"><button data-az="libreria">Riprova</button></div></div>';
+  const mie=LIB.lista.filter(x=>x.prop===LIB.mioId);
+  const righe=FISSE.map(f=>{
+    const x=mie.find(y=>y.nome===nomeFissa(f)),g=x?giroDi(x.desc):null;
+    return '<div class="brano"><div class="t"><b>'+esc(f.nome)+'</b><span>'+esc(f.desc)+'</span>'
+      +'<i>'+(x?(x.n!==null?x.n+' brani · ':'')+(g?'aggiornata '+esc(quandoTxt(g)):'creata, in attesa del primo aggiornamento'):'non ancora creata')+'</i></div>'
+      +(x&&(x.link||x.id)?'<a class="btn" href="'+esc(x.link||('https://open.spotify.com/playlist/'+x.id))+'" target="_blank" rel="noopener">Apri</a>':'')+'</div>';
+  }).join('');
+  const create=FISSE.filter(f=>mie.some(y=>y.nome===nomeFissa(f))).length;
+  const giri=FISSE.map(f=>{const x=mie.find(y=>y.nome===nomeFissa(f));return x?giroDi(x.desc):null}).filter(Boolean).sort((a,b)=>b-a);
+  let stato;
+  if(!create)stato='<div class="card mini"><p><b>Non ancora attivo.</b> Sintonia crea e aggiorna queste 6 playlist da sola dal PC Lenovo, anche a telefono spento. Serve un collegamento una volta sola sul PC: te lo spiega la voce «Sintonia 2.4.0» in «Da fare».</p></div>';
+  else if(!giri.length)stato='<div class="card mini"><p>Le playlist ci sono. Il primo aggiornamento automatico parte dal PC Lenovo entro un giorno.</p></div>';
+  else if(Date.now()-giri[0].getTime()>36*3600*1000)stato='<div class="card mini"><p><b>L\'ultimo aggiornamento è di '+esc(quandoTxt(giri[0]))+'.</b> Se il PC Lenovo era spento, riprende da solo appena si riaccende. Se non riprende, rifai il collegamento sul PC (voce «Sintonia 2.4.0» in «Da fare»).</p></div>';
+  else stato='<div class="card mini"><p>Aggiornamento automatico attivo. Ultimo giro: '+esc(quandoTxt(giri[0]))+'. Ogni volta cambia solo una parte dei brani; i salti e i brani che salvi nei Preferiti guidano le scelte.</p></div>';
+  return '<div class="card" id="fisse"><h2>Le tue playlist Sintonia</h2>'+righe+stato+'</div>';
+}
+function vecchieCard(){
+  if(LIB.tolte&&LIB.tolte.length){
+    return '<div class="card" id="vecchie"><h2 class="okc">Fatto: tolte '+LIB.tolte.length+' playlist'+' dalla libreria</h2>'
+      +'<div class="mu">Non hai perso niente di irrecuperabile: se ne rivuoi una, aprila qui sotto e premi «Segui»; le tue (quelle fatte da te) Spotify le tiene per 90 giorni su spotify.com/account/recover-playlists.</div>'
+      +LIB.tolte.map(x=>'<div class="brano"><div class="t"><b>'+esc(x.nome)+'</b></div><a class="btn" href="https://open.spotify.com/playlist/'+esc(x.id)+'" target="_blank" rel="noopener">Apri</a></div>').join('')
+      +'<div class="azioni"><a class="btn" href="https://www.spotify.com/account/recover-playlists/" target="_blank" rel="noopener">Recupera playlist su Spotify</a></div></div>';
+  }
+  if(LIB.stato!=='ok')return '';
+  const vecchie=[...TOGLIBILI.values()];
+  if(!vecchie.length)return '<div class="card" id="vecchie"><h2>Le tue vecchie playlist</h2><div class="mu">Non ci sono altre playlist nella tua libreria: niente da togliere.</div></div>';
+  const mie=LIB.lista.filter(x=>x.prop===LIB.mioId);
+  const pronte=FISSE.filter(f=>mie.some(y=>y.nome===nomeFissa(f))).length;
+  const n=[...SEL].filter(id=>TOGLIBILI.has(id)).length;
+  const righe=vecchie.map(x=>{
+    const chi=x.prop===LIB.mioId?'tua':(x.prop==='spotify'?'di Spotify':'di '+(x.propNome||'un altro utente'));
+    const nota=/fattanza/i.test(x.nome)?' · non è selezionata: serve da esempio per «Sera calma»':'';
+    return '<label class="brano" style="cursor:pointer"><input type="checkbox" class="sel-v" data-id="'+esc(x.id)+'"'+(SEL.has(x.id)?' checked':'')+' style="width:26px;height:26px;flex:none">'
+      +'<div class="t"><b>'+esc(x.nome||'(senza nome)')+'</b><span>'+esc(chi)+(x.n!==null?' · '+x.n+' brani':'')+esc(nota)+'</span></div></label>';
+  }).join('');
+  let azione;
+  if(pronte<FISSE.length)azione='<div class="mu">Il tasto si attiva quando le 6 playlist di Sintonia sono pronte ('+pronte+' su 6): così non resti senza musica.</div>';
+  else if(!puoTogliere())azione='<div class="mu">Per togliere le playlist serve un permesso in più su Spotify.</div><div class="azioni"><button class="pri" data-az="ricollega">Ricollega Spotify</button></div>';
+  else azione='<div class="azioni"><button class="pri" id="togli"'+(n?'':' disabled')+'>Togli queste '+n+' playlist'+'</button></div>';
+  return '<div class="card" id="vecchie"><h2>Le tue vecchie playlist</h2>'
+    +'<div class="mu">Sintonia non toglie niente da sola. Qui sotto trovi l\'elenco: togli la spunta a quelle che vuoi tenere, poi tocca il tasto. «Togliere» vuol dire smettere di seguirla: sparisce dalla tua libreria, ma i brani restano su Spotify e si possono ritrovare.</div>'
+    +'<div class="azioni"><button id="tutte">Seleziona tutte</button><button id="nessuna">Deseleziona tutte</button></div>'+righe+azione+'</div>';
+}
+async function togliSelezionate(){
+  if(OCCUPATO)return;OCCUPATO=true;
+  const b=$('togli');if(b){b.disabled=true;b.textContent='Tolgo le playlist…';}
+  const tolte=[];let errore=null;
+  try{
+    await leggiLibreria(); // si rilegge subito prima: si toglie solo cio' che Spotify mostra adesso
+    const ids=[...SEL].filter(id=>TOGLIBILI.has(id));
+    ids.forEach(id=>TOGLI_OK.add(id)); // il tocco di Otto autorizza SOLO queste
+    for(const id of ids){
+      try{await scrivi('togli',id);tolte.push({id,nome:TOGLIBILI.get(id).nome,quando:Date.now()});SEL.delete(id);}
+      catch(e){errore=e;break;}
+      await attesa(150);
+    }
+  }catch(e){errore=e}
+  TOGLI_OK.clear();
+  if(tolte.length){const vecchio=leggiJ(LS.tolte)||[];salva(LS.tolte,JSON.stringify(tolte.concat(vecchio).slice(0,200)));}
+  OCCUPATO=false;
+  await leggiLibreria();
+  if(tolte.length)LIB.tolte=tolte;
+  if(errore)avviso((tolte.length?'Ne ho tolte '+tolte.length+', poi si è fermato: ':'')+testoErrore(errore),'err');
+  extra();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button[data-az="libreria"]');if(!b)return;
+  leggiLibreria().then(extra);extra();
+});
+
 // Parte della pagina sotto la lista: chiave Gemini, andamento delle playlist, schede informative.
 function extra(){
   const vecchio=$('gk')?$('gk').value:'';
   let h='';
   $('allarme').innerHTML=collegato()?allarmeHtml(leggiJ(LS.prof)):'';
   if(collegato()){
+    h+=fisseCard()+vecchieCard();
     h+=gustoCard();
     if(!chiaveGemini()||MOSTRA_CHIAVE)h+=chiaveCard();
     h+=andamentoCard();
@@ -1004,6 +1128,10 @@ function extra(){
   };
   if($('gtogli'))$('gtogli').onclick=()=>{if(confirm('Togliere la chiave Gemini da questo telefono?')){cancella(LS.gem);MOSTRA_CHIAVE=false;extra();piede(leggiJ(LS.prof));}};
   if($('gannulla'))$('gannulla').onclick=()=>{MOSTRA_CHIAVE=false;extra();};
+  document.querySelectorAll('input.sel-v').forEach(c=>c.onchange=()=>{const id=c.getAttribute('data-id');if(c.checked)SEL.add(id);else SEL.delete(id);extra();});
+  if($('tutte'))$('tutte').onclick=()=>{TOGLIBILI.forEach((x,id)=>SEL.add(id));extra();};
+  if($('nessuna'))$('nessuna').onclick=()=>{SEL.clear();extra();};
+  if($('togli'))$('togli').onclick=togliSelezionate;
   if($('asc'))$('asc').onclick=async()=>{
     const b=$('asc');b.disabled=true;b.textContent='Controllo…';
     try{await impara(true)}catch(e){avviso(testoErrore(e),'err')}
@@ -1022,7 +1150,7 @@ function piede(p){
   $('sco').onclick=()=>{if(confirm('Scollegare Spotify da Sintonia su questo telefono?')){scollega(false);avviso('');mostra();}};
   $('azz').onclick=()=>{if(confirm('Dimenticare i brani già proposti? Potranno tornare nelle prossime liste.')){cancella(LS.storico);piede(p);}};
   $('canc').onclick=()=>{if(confirm('Cancellare da questo telefono l\'archivio dei tuoi ascolti e i giudizi sui brani? Sintonia ripartirà da zero (la chiave Gemini e il collegamento a Spotify restano).')){
-    [LS.arch,LS.fb,LS.prof,LS.mie,LS.storico,LS.ris,LS.lista].forEach(cancella);avviso('Archivio dei tuoi ascolti cancellato da questo telefono.','okc');mostra();}};
+    [LS.arch,LS.fb,LS.prof,LS.mie,LS.storico,LS.ris,LS.lista,LS.tolte].forEach(cancella);avviso('Archivio dei tuoi ascolti cancellato da questo telefono.','okc');mostra();}};
   extra();
 }
 
@@ -1142,7 +1270,7 @@ async function esegui(l,modo,esistente){
     const link=(pl&&pl.link)||('https://open.spotify.com/playlist/'+(pl&&pl.id));
     box.innerHTML='<h2 class="okc">Fatto!</h2><div>«'+esc(nome)+'» '+(modo==='aggiorna'?'aggiornata':'creata')+' con '+uris.length+' brani.</div>'
       +'<div class="azioni"><a class="btn pri" href="'+esc(link)+'" target="_blank" rel="noopener">Apri in Spotify</a></div>'
-      +'<div class="mu">Ascoltala: la prossima volta Sintonia vedrà cosa hai ascoltato fino in fondo e cosa hai saltato. Intanto puoi toccare 👍 o 👎 sui brani qui sopra.</div>';
+      +'<div class="mu">Ascoltala: la prossima volta Sintonia vedrà cosa hai ascoltato fino in fondo e cosa hai saltato. (👍 / 👎 sono solo un extra, se ti va).</div>';
     cancella(LS.lista);
     extra();
   }catch(e){
@@ -1170,6 +1298,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope
     // Legge subito i tuoi ascolti, cosi' la scheda "Il tuo gusto" e l'avviso rosso sono gia' aggiornati.
     try{await profilo(false);LETT_ERR=null;}catch(e){LETT_ERR=e;if(!collegato()){mostra();return;}}
     piede(leggiJ(LS.prof));
+    leggiLibreria().then(()=>extra());
     try{if(await impara(false))extra()}catch(e){}
   }
 })();
