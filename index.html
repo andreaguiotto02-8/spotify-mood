@@ -149,14 +149,15 @@ textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 <div class="velo" id="nov" hidden><div class="card">
   <h2>Novità <span class="mu" id="novv"></span></h2>
   <ul>
-    <li>Stile nuovo con menu in basso e meno tocchi: le tue playlist si aprono subito dalla prima schermata.</li>
+    <li>Niente più brani scartati: Gemini sceglie solo tra brani che su Spotify ci sono davvero, e la lista ha il numero che chiedi.</li>
+    <li>Gemini viene usato una volta sola per playlist. Se è occupato o ha finito le richieste gratuite, la lista arriva lo stesso, ordinata sui tuoi ascolti.</li>
   </ul>
   <button class="pri" id="novok">Ok, ho capito</button>
 </div></div>
 
 <script>
 'use strict';
-const VERSIONE='2.6.0';
+const VERSIONE='2.7.0';
 // Permessi: leggere gli ascolti (piu' ascoltati, recenti, brani salvati), leggere l'elenco delle tue playlist
 // (per riconoscere quelle di Sintonia) e creare/modificare playlist PRIVATE.
 // Per "smettere di seguire" le vecchie playlist (solo dopo il tuo tocco su «Togli queste N playlist») Spotify vuole
@@ -172,7 +173,7 @@ const P='sintonia_';
 const LS={cid:P+'client_id',tok:P+'token',ver:P+'verifier',sta:P+'state',nov:P+'novita',ris:P+'risolti',
   prof:P+'profilo',scelte:P+'scelte',storico:P+'storico',lista:P+'lista',mie:P+'playlist_mie',
   gem:P+'gemini_chiave',arch:P+'archivio',fb:P+'giudizi',info:P+'info_vista',tolte:P+'tolte',
-  descr:P+'descrizione',modelli:P+'modelli',descFisse:P+'descrizioni_fisse'};
+  gpausa:P+'gemini_pausa',descr:P+'descrizione',modelli:P+'modelli',descFisse:P+'descrizioni_fisse'};
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+VERSIONE;
 // Indirizzo di ritorno: deve coincidere ESATTAMENTE con quello scritto su Spotify (barra finale compresa).
@@ -567,7 +568,7 @@ async function profilo(forza){
   const p=leggiJ(LS.prof);
   // Un profilo con una lettura fallita non si tiene in memoria: si riprova subito (prima restava "zoppo" per 6 ore).
   const sano=p&&Array.isArray(p.letture)&&!p.letture.some(l=>l.stato==='errore');
-  if(p&&p.id&&p.v===4&&!forza&&sano&&Date.now()-p.quando<6*3600000)return p;
+  if(p&&p.id&&p.v===5&&!forza&&sano&&Date.now()-p.quando<6*3600000)return p;
   const libreria=haPermesso(SERVE_LIBRERIA);
   const [me,...res]=await Promise.all([sp('/me'),...FONTI.map(leggiFonte)]);
   const R={};res.forEach(r=>{R[r.id]=r});
@@ -590,7 +591,8 @@ async function profilo(forza){
   const tutti=[...recenti,...top,...salvati];
   const epoche={};tutti.forEach(t=>{const d=decennio(t);if(d)epoche[d]=(epoche[d]||0)+1});
   const fonti={};artisti.forEach(a=>{fonti[norm(a.nome)]=a.f});
-  const nuovo={v:4,quando:Date.now(),id:(me&&me.id)||'',nome:(me&&me.display_name)||'',artisti:artisti.slice(0,60),generi,epoche,
+  const miei=braniMiei([[R.tb.items,'b',i=>3*(50-i)/50],[R.tm.items,'m',i=>2*(50-i)/50],[R.tl.items,'l',i=>1],[recenti,'r',i=>1],[salvati,'s',i=>0.8]]);
+  const nuovo={brani:miei,v:5,quando:Date.now(),id:(me&&me.id)||'',nome:(me&&me.display_name)||'',artisti:artisti.slice(0,60),generi,epoche,
     ascoltati:[...new Set(tutti.map(t=>t.id))],ascoltatiChiavi:[...new Set(tutti.map(t=>chiaveBrano({titolo:t.name,artisti:(t.artists||[]).map(a=>a.name)})))],
     artistiFonti:fonti,
     conParolacce:[...new Set(tutti.filter(t=>t.explicit).flatMap(t=>(t.artists||[]).map(a=>a.id)))],
@@ -614,11 +616,10 @@ function pulisciChiave(testo){
   // Controllo largo: le chiavi nuove di Google iniziano con "AQ" (non solo "AIza"). Basta un testo lungo, senza spazi.
   return /^[A-Za-z0-9_.:~+\/=-]{20,400}$/.test(k)?k:'';
 }
-// Prova vera: una domanda minima a Gemini. Torna 'ok', 'chiave' (Google la rifiuta) o 'altro' (rete/limite: la chiave resta salvata).
+// Prova della chiave SENZA consumare richieste gratuite (chiede solo l'elenco dei modelli). Torna 'ok', 'chiave' o 'altro'.
 async function provaChiave(k){
   try{
-    const r=await fetch(GEMINI_API+'gemini-flash-lite-latest:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},
-      body:JSON.stringify({contents:[{role:'user',parts:[{text:'Rispondi solo: ok'}]}],generationConfig:{maxOutputTokens:8}})});
+    const r=await fetch(GEMINI_API.slice(0,-1)+'?pageSize=1',{headers:{'x-goog-api-key':k}});
     if(r.ok)return 'ok';
     let j=null;try{j=await r.json()}catch(e){}
     const t=String(j&&j.error&&j.error.message||'')+JSON.stringify(j&&j.error&&j.error.details||'');
@@ -628,126 +629,196 @@ async function provaChiave(k){
 }
 function chiaveGemini(){return pulisciChiave(leggi(LS.gem))}
 const lineaBrani=(lista,max)=>lista.slice(0,max).map(b=>(b.titolo||b.t)+' - '+(b.artista||b.a)).join('; ');
-// Come descrivere i gusti a Gemini: artisti con peso e generi, brani per periodo, epoche. Niente nome, email o codici.
-function profiloPerGemini(p){
-  const a=archivio(),preferitiSempre=Object.values(a.brani).sort((x,y)=>y.n-x.n).slice(0,40);
-  const artisti=p.artisti.slice(0,40).map(x=>x.nome+(x.generi.length?' ('+x.generi.slice(0,3).join(', ')+')':'')).join('; ');
-  const ep=Object.entries(p.epoche||{}),totEp=ep.reduce((t,x)=>t+x[1],0);
-  const epoche=totEp?ep.sort((x,y)=>y[1]-x[1]).slice(0,4).map(x=>x[0]+' '+Math.round(x[1]*100/totEp)+'%').join(', '):'';
-  const per=p.topBraniPer||{b:[],m:[],l:[]};
-  return '- Artisti che ascolta di piu\' (dal piu\' ascoltato): '+artisti+'\n'
-   +'- Generi principali: '+(p.generi.length?p.generi.join(', '):'(Spotify non li da\': deducili tu dagli artisti)')+'\n'
-   +(epoche?'- Epoche dei suoi brani: '+epoche+'\n':'')
-   +'- Lingue: deducile tu dai titoli e dagli artisti qui sopra e rispettale (se ascolta soprattutto italiano o inglese, resta li\').\n'
-   +(per.b.length?'- Brani piu\' ascoltati nelle ultime settimane: '+lineaBrani(per.b,25)+'\n':'')
-   +(per.m.length?'- Brani piu\' ascoltati negli ultimi mesi: '+lineaBrani(per.m,25)+'\n':'')
-   +(per.l.length?'- Brani piu\' ascoltati da sempre: '+lineaBrani(per.l,25)+'\n':'')
-   +'- Ascoltati di recente: '+lineaBrani(p.recentiNomi,30)+'\n'
-   +(p.salvatiNomi.length?'- Salvati nella sua raccolta: '+lineaBrani(p.salvatiNomi,40)+'\n':'')
-   +(preferitiSempre.length?'- Preferiti di sempre (nel tempo): '+lineaBrani(preferitiSempre,40)+'\n':'');
-}
-// extra (solo per i giri di rinforzo): {scelti:[brani gia' scelti], servono, scopertePossibili}
-function promptGemini(s,p,quanti,richiesti,memo,extra){
-  const piace=piaciuti().slice(0,30),evita=daEvitare().lista.slice(0,40);
-  const giaVisti=storico().slice(-100).map(x=>String(x[1]||'').replace('|',' - ')).filter(Boolean).join('; ');
-  if(s.d)return promptDescrizione(s,p,quanti,richiesti,extra,piace,evita,giaVisti);
-  const ctx=PERCONTESTO[s.contesto];
-  const maxScoperte=Math.floor(quanti*MAX_SCOPERTE);
-  return 'Sei un esperto di musica e crei playlist Spotify personali. Scegli brani che all\'ascoltatore piacciono DAVVERO, in base ai suoi ascolti: niente brani a caso e niente brani fuori dai suoi gusti.\n'
-   +'RICHIESTA: mood «'+titoloDi(MOODS,s.mood).toLowerCase()+'», contesto «'+titoloDi(CONTESTI,s.contesto).toLowerCase()+'» ('+ctx.desc+'), '
-   +(s.strum?'SOLO brani strumentali (senza voce, senza ospiti "feat." e non espliciti). Anche se ascolta soprattutto musica cantata, scegli gli strumentali PIU\' VICINI ai suoi gusti: strumentali dei suoi artisti, versioni strumentali di brani che ama, artisti strumentali della stessa scena, epoca e genere dei suoi artisti':'brani con o senza voce')
-   +'. La playlist finale avra\' '+quanti+' brani: proponine '+richiesti+' (alcuni potrebbero non essere trovati su Spotify).\n'
-   +'GUSTI DELL\'ASCOLTATORE (dai suoi ascolti reali su Spotify):\n'+profiloPerGemini(p)
-   +(piace.length?'- Brani che gli sono piaciuti nelle playlist di Sintonia (tocco "mi piace" o ascoltati fino in fondo): '+lineaBrani(piace,30)+'\n':'')
-   +(evita.length?'- Brani da NON riproporre, saltati o non piaciuti: '+lineaBrani(evita,40)+'\n':'')
-   +(giaVisti?'- Gia\' proposti di recente (non ripeterli): '+giaVisti+'\n':'')
-   +(extra&&extra.scelti&&extra.scelti.length?'GIA\' SCELTI IN QUESTA PLAYLIST (non ripeterli): '+lineaBrani(extra.scelti.map(b=>({titolo:b.titolo,artista:(b.artisti||[])[0]||''})),80)+'\nMancano ancora '+extra.servono+' brani; di questi al massimo '+extra.scopertePossibili+' possono essere scoperte, gli altri devono essere di artisti dell\'elenco.\n':'')
-   +'REGOLE:\n'
-   +'1) Ogni brano e\' di un artista presente nell\'elenco "Artisti che ascolta di piu\'" (puo\' essere un brano che gia\' ama oppure un altro brano di quell\'artista che forse non ha ancora ascoltato), OPPURE e\' una SCOPERTA. Almeno il 60% dei brani deve essere del primo tipo.\n'
-   +'2) Le scoperte (artisti NON nell\'elenco) sono al massimo '+maxScoperte+' su '+quanti+' e devono essere vicinissime ai suoi gusti: stessa scena, stesso genere, stessa epoca e stessa lingua di un artista dell\'elenco, o suoi collaboratori / artisti spesso ascoltati insieme. MAI scoperte casuali o solo "adatte al mood".\n'
-   +'3) Per ogni scoperta il campo "vicino_a" e\' OBBLIGATORIO: scrivi UN artista preso ESATTAMENTE dall\'elenco "Artisti che ascolta di piu\'". Una scoperta senza "vicino_a" valido viene scartata.\n'
-   +'4) Al massimo 2 brani per artista. Niente versioni slowed, sped up, nightcore, karaoke, cover o tribute. Solo brani reali e presenti su Spotify: usa titolo e artista esattamente come compaiono su Spotify; se non sei sicuro che un brano esista, non metterlo. Usa la ricerca Google per verificare e per conoscere artisti poco noti.\n'
-   +'5) "perche" = frase brevissima in italiano (massimo 14 parole) che lega il brano ai suoi ascolti citando un suo artista o un suo brano (esempi: «Come Nujabes, che ascolti da sempre», «Dello stesso periodo e stile di X, tra i tuoi più ascoltati»). Mai frasi generiche come «adatto al mood». "energia" = numero da 1 (molto calmo) a 5 (molto energico).\n'
-   +'Rispondi SOLO con JSON, senza altro testo, in questa forma: {"brani":[{"titolo":"...","artista":"...","vicino_a":"(artista dell\'elenco, obbligatorio per le scoperte, altrimenti lascia vuoto)","perche":"...","energia":3}]}';
-}
-// Dal testo di Gemini estrae la lista di brani (anche se e' dentro ``` o ha parole intorno).
-function estraiBrani(testo){
+// ---------- Gemini: UNA sola richiesta per playlist, e solo per SCEGLIERE tra brani che esistono ----------
+// Si parte dal modello leggero; se risponde "occupato" (503) o "limite" (429) si aspetta un attimo e si passa a un altro.
+const MODELLI_GEMINI=['gemini-flash-lite-latest','gemini-3.5-flash-lite','gemini-flash-latest','gemini-3.1-flash-lite'];
+let ATTESE_GEMINI=[1500,4000,8000];
+const PAUSA_LIMITE=15*60000; // finiti i limiti, per un quarto d'ora non si fanno altre richieste inutili
+const MSG_GEMINI={finiti:'Per ora le richieste gratuite a Gemini sono finite',occupato:'Gemini adesso è molto occupato',
+  rete:'Non riesco a raggiungere Gemini',vuoto:'Gemini non ha dato una risposta utilizzabile',chiave:'Gemini non accetta la chiave'};
+const erroreGemini=tipo=>new Errore(MSG_GEMINI[tipo]+'.',tipo);
+// Dal testo di Gemini estrae i numeri scelti (anche se e' dentro ``` o ha parole intorno).
+function estraiScelte(testo){
   let t=String(testo||'').replace(/```(?:json)?/gi,'');
   const a=t.indexOf('{'),b=t.lastIndexOf('}');
   let d=null;
   if(a>=0&&b>a){try{d=JSON.parse(t.slice(a,b+1))}catch(e){}}
-  if(!d||!Array.isArray(d.brani)){const c=t.indexOf('['),f=t.lastIndexOf(']');if(c>=0&&f>c){try{d={brani:JSON.parse(t.slice(c,f+1))}}catch(e){}}}
-  const l=d&&Array.isArray(d.brani)?d.brani:null;
+  const l=d&&Array.isArray(d.scelti)?d.scelti:null;
   if(!l)return null;
-  return l.filter(x=>x&&typeof x.titolo==='string'&&typeof x.artista==='string'&&x.titolo.trim()&&x.artista.trim())
-    .map(x=>({titolo:x.titolo.trim().slice(0,120),artista:x.artista.trim().slice(0,80),vicino:String(x.vicino_a||x.vicino||'').trim().slice(0,80),
-      perche:String(x.perche||x.motivo||'').trim().slice(0,140),energia:Math.min(5,Math.max(1,Math.round(+x.energia)||3))}));
+  return l.map(x=>typeof x==='object'&&x?x:{n:x}).filter(x=>Number.isInteger(+x.n)&&+x.n>0)
+    .map(x=>({n:+x.n,perche:String(x.perche||'').trim().slice(0,140),energia:Math.min(5,Math.max(1,Math.round(+x.energia)||3))}));
 }
-async function chiediGemini(testo,leggiRisposta){
+async function chiediGemini(testo){
   const k=chiaveGemini();
-  if(!k)throw new Errore('Manca la chiave Gemini: incollala nella scheda "Collega Gemini" e premi "Salva".','chiave');
-  // Prima con la ricerca Google (brani piu' giusti), poi senza, poi con il modello piu' leggero.
-  const tentativi=leggiRisposta?[['gemini-flash-latest',false],['gemini-flash-lite-latest',false]]:[['gemini-flash-latest',true],['gemini-flash-latest',false],['gemini-flash-lite-latest',false]];
-  let ultimo='';
-  for(const [modello,cerca] of tentativi){
-    const corpo={contents:[{role:'user',parts:[{text:testo}]}],generationConfig:{temperature:0.7}};
-    if(cerca)corpo.tools=[{google_search:{}}];else corpo.generationConfig.responseMimeType='application/json';
-    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),90000);
-    let r;
-    try{r=await fetch(GEMINI_API+modello+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify(corpo),signal:ctl.signal});}
-    catch(e){clearTimeout(timer);ultimo='rete';continue;}
-    clearTimeout(timer);
-    let j=null;try{j=await r.json()}catch(e){}
-    const msg=String(j&&j.error&&j.error.message||'');
-    if((r.status===400&&/api key not valid|api_key_invalid/i.test(msg+JSON.stringify(j&&j.error&&j.error.details||'')))||r.status===401||r.status===403)
-      throw new Errore('Gemini non accetta la chiave. Controlla di averla copiata tutta (da Google AI Studio), incollala di nuovo e premi "Salva".','chiave');
-    if(!r.ok){ultimo=r.status===429?'limite':'altro';continue;}
+  if(!k)throw new Errore('Manca la chiave Gemini.','chiave');
+  if(+leggi(LS.gpausa)>Date.now())throw erroreGemini('finiti');
+  const corpo=JSON.stringify({contents:[{role:'user',parts:[{text:testo}]}],generationConfig:{temperature:0.7,responseMimeType:'application/json'}});
+  const esiti=[];
+  for(let i=0;i<MODELLI_GEMINI.length;i++){
+    if(i)await attesa(ATTESE_GEMINI[Math.min(i-1,ATTESE_GEMINI.length-1)]);
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),60000);
+    let r,j=null;
+    try{
+      r=await fetch(GEMINI_API+MODELLI_GEMINI[i]+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:corpo,signal:ctl.signal});
+      try{j=await r.json()}catch(e){}
+    }catch(e){esiti.push('rete');continue;}
+    finally{clearTimeout(timer);}
+    const msg=String(j&&j.error&&j.error.message||'')+JSON.stringify(j&&j.error&&j.error.details||'');
+    if(r.status===401||r.status===403||(r.status===400&&/api key not valid|api_key_invalid|expired/i.test(msg)))throw erroreGemini('chiave');
+    if(!r.ok){esiti.push(r.status===429?'finiti':r.status===404?'manca':'occupato');continue;}
     const parti=(j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
-    const lista=(leggiRisposta||estraiBrani)(parti.map(x=>x.text||'').join('\n'));
-    if(lista&&(leggiRisposta||lista.length))return lista;
-    ultimo='vuoto';
+    const scelte=estraiScelte(parti.map(x=>x.text||'').join('\n'));
+    if(scelte&&scelte.length)return scelte;
+    // Risposta inutilizzabile: si riprova al massimo una volta, per non consumare richieste.
+    if(esiti.includes('vuoto'))break;
+    esiti.push('vuoto');
   }
-  throw new Errore(ultimo==='limite'?'Gemini per oggi ha raggiunto il limite della chiave gratuita: riprova più tardi.'
-    :ultimo==='rete'?'Non riesco a raggiungere Gemini: controlla di avere internet e riprova.':'Gemini non ha dato una risposta utilizzabile. Riprova tra poco.','gemini');
+  const veri=esiti.filter(x=>x!=='manca');
+  if(veri.length&&veri.every(x=>x==='finiti')){salva(LS.gpausa,String(Date.now()+PAUSA_LIMITE));throw erroreGemini('finiti');}
+  throw erroreGemini(veri.includes('occupato')?'occupato':veri.includes('finiti')?'finiti':veri.includes('rete')?'rete':'vuoto');
 }
 
-// ---------- scelta dei brani ----------
+// ---------- i candidati: SOLO brani che Spotify ha davvero (i tuoi + quelli trovati con la ricerca) ----------
 const VERSIONI=/\b(slowed|reverb|sped ?up|nightcore|karaoke|8d|cover|tribute)\b/i;
 const VOCE=/\b(feat\.?|ft\.?|featuring|with)\b/i;
-// modo 'genere': scarta anche i brani che hai gia' ascoltato (cerca novita'). Modo 'gemini': Gemini sa gia' cosa hai ascoltato.
-function adatto(b,s,p,memo,modo){
-  if(!b.id)return false;
-  if(modo==='genere'&&(p.ascoltati.includes(b.id)||p.ascoltatiChiavi.includes(chiaveBrano(b))))return false; // gia' ascoltato
-  if(memo.ids.has(b.id)||memo.chiavi.has(chiaveBrano(b)))return false;                                       // gia' proposto
-  if(memo.evitare.has(chiaveBrano(b)))return false;                                                           // saltato o non piaciuto
-  if(VERSIONI.test(b.titolo))return false;
-  if(s.d&&escluso(b,s.d.escludi))return false;
-  if(s.d&&s.d.novita==='nuove'&&(p.ascoltati.includes(b.id)||p.ascoltatiChiavi.includes(chiaveBrano(b))))return false;
-  if(s.strum){ // nel dubbio si scarta
-    if(b.esplicito||VOCE.test(b.titolo))return false;
-    // Con la ricerca per genere nel dubbio si scartano gli artisti con brani espliciti; con Gemini basta il controllo sul singolo brano
-    // (altrimenti, per chi ascolta rap, spariscono quasi tutti gli artisti vicini ai suoi gusti).
-    if(modo==='genere'&&b.artistiId.some(a=>p.conParolacce.includes(a)))return false;
+const CANDIDATI_MIN=180,CANDIDATI_MAX=220,MAX_RICERCHE=70;
+// I tuoi brani, in forma compatta (si tengono nel profilo): [id,titolo,artisti,idArtisti,ms,esplicito,uscita,fonti,punti]
+function braniMiei(gruppi){
+  const m={};
+  gruppi.forEach(([lista,cod,punti])=>lista.forEach((t,i)=>{
+    if(!t||!t.id)return;
+    const x=m[t.id]||(m[t.id]=[t.id,t.name,(t.artists||[]).map(a=>a.name),(t.artists||[]).map(a=>a.id),t.duration_ms||0,t.explicit?1:0,String((t.album&&t.album.release_date)||''),'',0]);
+    if(!x[7].includes(cod))x[7]+=cod;
+    x[8]=Math.round((x[8]+punti(i))*100)/100;
+  }));
+  return Object.values(m).sort((a,b)=>b[8]-a[8]).slice(0,450);
+}
+const daCompatto=x=>({id:x[0],titolo:x[1],artisti:x[2],artistiId:x[3],ms:x[4],durata:durata(x[4]),esplicito:!!x[5],uscita:x[6],
+  link:'https://open.spotify.com/track/'+x[0],mio:true,fonti:x[7],pt:x[8],da:'',motivo:'',energia:3});
+const anno=b=>+String(b.uscita||'').slice(0,4)||0;
+function recente(rel,giorni){return /^\d{4}-\d{2}-\d{2}$/.test(String(rel||''))&&Date.now()-Date.parse(rel)<=giorni*86400000}
+function energiaDi(g){g=String(g).toLowerCase();if(g in ENERGIA)return ENERGIA[g];for(const k in ENERGIA)if(g.includes(k))return ENERGIA[k];return 3}
+// Quali generi cercare: prima quelli chiesti, poi mood e contesto, poi i tuoi e quelli vicini.
+function generiDaCercare(s,p){
+  const out=[],visto=new Set();
+  const metti=(g,chiesto)=>{if(g&&!visto.has(g)){visto.add(g);out.push({g,chiesto})}};
+  if(s.d){
+    (s.d.cerca||[]).forEach(g=>metti(g,true));
+  }else{
+    const ok=x=>!s.strum||!x[1];
+    const a=mescola(PROFILI[s.mood].filter(ok)),b=mescola(PERCONTESTO[s.contesto].generi.filter(ok));
+    for(let i=0;i<3;i++){if(a[i])metti(a[i][0],true);if(b[i])metti(b[i][0],true)}
   }
+  if(s.strum&&!out.length)['lo-fi','ambient','piano','soundtrack'].forEach(g=>metti(g,true));
+  if(!s.strum){
+    p.generi.slice(0,6).forEach(g=>metti(g,false));
+    for(const g of p.generi)for(const k in PONTI)if(g.includes(k))PONTI[k].forEach(x=>metti(x[0],false));
+  }
+  return out.slice(0,12);
+}
+async function raccogliCandidati(s,p,stato){
+  const m=new Map();
+  const aggiungi=(b,da,extra)=>{
+    if(!b||!b.id)return;
+    let x=m.get(b.id);
+    if(!x){x=Object.assign(b,{da:'',pt:b.pt||0,mio:!!b.mio});m.set(b.id,x)}
+    if(da&&!x.da.includes(da))x.da+=da;
+    if(extra)for(const k in extra)if(!x[k])x[k]=extra[k];
+  };
+  (p.brani||[]).forEach(x=>aggiungi(daCompatto(x),''));
+  let chiamate=0,fermo=false;
+  const nuovoDa=(t,uscita)=>{const b=brano(t,'',3);b.uscita=uscita||String((t.album&&t.album.release_date)||'');b.mio=p.ascoltati.includes(b.id)||p.ascoltatiChiavi.includes(chiaveBrano(b));return b};
+  const leggiSp=async percorso=>{
+    if(fermo||chiamate>=MAX_RICERCHE)return null;
+    chiamate++;stato(m.size,CANDIDATI_MIN,'Cerco su Spotify i brani tra cui scegliere…');
+    try{const r=await sp(percorso);await attesa(80);return r}
+    catch(e){if(e.tipo==='accesso')throw e;if(e.tipo==='limite'||e.tipo==='rete')fermo=true;return null}
+  };
+  const cerca=async(q,da,off,extra)=>{
+    const r=await leggiSp('/search?type=track&limit=10&offset='+(off||0)+'&q='+encodeURIComponent(q)); // Spotify da' al massimo 10 risultati
+    ((r&&r.tracks&&r.tracks.items)||[]).filter(Boolean).forEach(t=>aggiungi(nuovoDa(t),da,extra));
+  };
+  const d=s.d||{},generi=generiDaCercare(s,p),anni=d.anni?' year:'+d.anni:'';
+  const artisti=p.artisti.filter(a=>a.nome);
+  const oggi=new Date().getFullYear();
+  // 1) generi chiesti (con l'epoca, se l'hai detta)
+  for(const x of generi.filter(x=>x.chiesto))for(const off of [0,10])await cerca('genre:"'+x.g+'"'+anni,'r',off,{energia:energiaDi(x.g),genere:x.g});
+  // 2) artisti che hai nominato
+  for(const a of (d.simili?String(d.simili).split(',').map(x=>x.trim()).filter(Boolean).slice(0,4):[]))for(const off of [0,10])await cerca('artist:"'+a+'"','r',off,{vicinoA:a});
+  // 3) uscite recenti dei tuoi artisti
+  for(const a of artisti.filter(a=>a.id).slice(0,d.novita==='nuove'?18:10)){
+    const r=await leggiSp('/artists/'+a.id+'/albums?include_groups=album,single&limit=8');
+    for(const al of ((r&&r.items)||[]).filter(x=>x&&recente(x.release_date,120)).slice(0,2)){
+      const tr=await leggiSp('/albums/'+al.id+'/tracks?limit=4');
+      ((tr&&tr.items)||[]).filter(Boolean).forEach(t=>aggiungi(nuovoDa(t,al.release_date),'u',{vicinoA:a.nome}));
+    }
+  }
+  // 4) altri brani dei tuoi artisti
+  for(const a of artisti.slice(0,12))await cerca('artist:"'+a.nome.replace(/"/g,'')+'"'+anni,'a',0);
+  // 5) artisti simili: chi collabora nei tuoi brani
+  const noti=new Set(artisti.slice(0,30).map(a=>norm(a.nome))),vicini=new Map();
+  (p.brani||[]).forEach(x=>x[2].slice(1).forEach(n=>{if(!noti.has(norm(n))&&!vicini.has(n))vicini.set(n,x[2][0])}));
+  for(const [n,v] of [...vicini].slice(0,8))await cerca('artist:"'+n.replace(/"/g,'')+'"','v',0,{vicinoA:v});
+  // 6) i tuoi generi, anche con le uscite di quest'anno
+  for(const x of generi.filter(x=>!x.chiesto)){await cerca('genre:"'+x.g+'"','g',0,{energia:energiaDi(x.g)});await cerca('genre:"'+x.g+'" year:'+oggi,'g',0,{energia:energiaDi(x.g)})}
+  // 7) se sono ancora pochi si va avanti con altre pagine
+  const altre=generi.map(x=>['genre:"'+x.g+'"',x.chiesto?'r':'g']).concat(artisti.slice(0,12).map(a=>['artist:"'+a.nome.replace(/"/g,'')+'"','a']));
+  for(let off=20;off<=40&&m.size<CANDIDATI_MIN;off+=10)for(const [q,da] of altre){if(m.size>=CANDIDATI_MIN||fermo||chiamate>=MAX_RICERCHE)break;await cerca(q,da,off)}
+  return [...m.values()];
+}
+// Regole che non si allentano MAI.
+function ammesso(b,s,memo){
+  if(!b.id||VERSIONI.test(b.titolo))return false;
+  if(memo.evitare.has(chiaveBrano(b)))return false;
+  if(s.d&&escluso(b,s.d.escludi))return false;
+  if(s.strum&&(b.esplicito||VOCE.test(b.titolo)))return false;
   return true;
 }
-async function risolvi(prop){
-  // Cerca su Spotify un brano proposto da Gemini. Se non lo trova, il brano viene scartato. Risultati ricordati sul telefono.
-  const cache=leggiJ(LS.ris)||{},chiave=norm(prop.titolo)+'|'+norm(prop.artista);
-  if(chiave in cache&&cache[chiave])return cache[chiave];
-  const nt=norm(prop.titolo),na=norm(prop.artista);
-  const titoloOk=t=>{const x=norm(t.name);return x===nt||x.startsWith(nt)||nt.startsWith(x)||x.includes(nt)};
-  const artistaOk=t=>(t.artists||[]).some(a=>{const x=norm(a.name);return x===na||(x.length>2&&na.includes(x))||(na.length>2&&x.includes(na))});
-  const cerca=async q=>{
-    const r=await sp('/search?type=track&limit=10&q='+encodeURIComponent(q)); // da febbraio 2026 Spotify da' al massimo 10 risultati
-    const ok=((r&&r.tracks&&r.tracks.items)||[]).filter(t=>t&&t.id&&titoloOk(t)&&artistaOk(t));
-    return ok.find(t=>norm(t.name)===nt)||ok.find(t=>!VERSIONI.test(t.name))||ok[0];
-  };
-  let trovato=await cerca('track:'+prop.titolo+' artist:'+prop.artista);
-  if(!trovato)trovato=await cerca(prop.titolo+' '+prop.artista);
-  const v=trovato?brano(trovato,'',prop.energia):null;
-  if(v){cache[chiave]=v;const k=Object.keys(cache);if(k.length>400)k.slice(0,k.length-400).forEach(x=>delete cache[x]);salva(LS.ris,JSON.stringify(cache));}
-  return v;
+const proposto=(b,memo)=>memo.ids.has(b.id)||memo.chiavi.has(chiaveBrano(b));
+// Quanto un brano va bene anche senza Gemini: i tuoi ascolti, poi quello che hai chiesto.
+function punteggio(b,s,p){
+  const d=s.d||{};
+  let v=(b.pt||0)+(b.da.includes('r')?2.5:0)+(b.da.includes('u')?0.8:0)+(b.da.includes('a')?0.6:0)+(b.da.includes('v')?0.4:0)+(fontiArtista(b,p)?1:0);
+  if(d.anni){const [a,z]=d.anni.split('-').map(Number),y=anno(b);v+=y>=a&&y<=z?3:-2}
+  if(d.novita==='nuove')v+=b.mio?-5:2;
+  if(d.novita==='conosciuti')v+=b.mio?3:-2;
+  if(d.novita==='ricordi')v+=b.fonti&&/l|s/.test(b.fonti)&&!/b|r/.test(b.fonti)?4:0;
+  if(s.strum)v+=b.da.includes('r')?4:0;
+  return v+Math.random()*1.5;
+}
+// La lista che vede Gemini: i migliori tra i tuoi e tra le novita', mai quelli gia' proposti se ce ne sono abbastanza.
+function listaPerGemini(cand,s,p,memo){
+  const ok=cand.filter(b=>ammesso(b,s,memo));
+  ok.forEach(b=>{b.v=punteggio(b,s,p)});
+  ok.sort((a,b)=>(proposto(a,memo)-proposto(b,memo))||(b.v-a.v));
+  const visti=new Set(),per={},miei=[],nuovi=[];
+  for(const b of ok){
+    const t=chiaveBrano(b),a=norm(b.artisti[0]);
+    if(visti.has(t)||(per[a]||0)>=6)continue;
+    visti.add(t);per[a]=(per[a]||0)+1;(b.mio?miei:nuovi).push(b);
+  }
+  const quota=(s.d&&s.d.novita==='nuove')?30:110;
+  const daNuovi=nuovi.slice(0,Math.max(CANDIDATI_MAX-Math.min(quota,miei.length),0));
+  return miei.slice(0,CANDIDATI_MAX-daNuovi.length).concat(daNuovi);
+}
+const MAX_SCOPERTE=0.4; // al massimo il 40% della lista puo' essere di artisti che non ascolti ancora (se non chiedi tu musica nuova)
+function scopertePer(d,quanti){return d.novita==='conosciuti'||d.novita==='ricordi'?Math.floor(quanti*0.15):quanti}
+function promptScelta(s,p,quanti,lista){
+  const richiesta=s.d?'«'+s.d.riga+'»'+(s.d.dettagli?' ('+s.d.dettagli+')':'')
+    :'mood «'+titoloDi(MOODS,s.mood).toLowerCase()+'», contesto «'+titoloDi(CONTESTI,s.contesto).toLowerCase()+'» ('+PERCONTESTO[s.contesto].desc+')';
+  const piace=piaciuti().slice(0,20);
+  const max=s.d?scopertePer(s.d,quanti):Math.floor(quanti*MAX_SCOPERTE);
+  const righe=lista.map((b,i)=>(i+1)+'. '+b.titolo+' - '+b.artisti.slice(0,2).join(', ')+(anno(b)?' ('+anno(b)+')':'')
+    +' ['+(b.mio?'suo':'nuovo')+(b.da.includes('u')?', uscita recente':'')+(b.genere?', '+b.genere:'')+']').join('\n');
+  return 'Sei un esperto di musica. Scegli e ordina i brani di una playlist SOLO dalla lista numerata qui sotto: non scrivere titoli, rispondi con i numeri.\n'
+   +'RICHIESTA (ha la precedenza su tutto): '+richiesta+(s.strum?'. SOLO brani strumentali, senza voce':'')+'.\n'
+   +(s.d&&s.d.escludi.length?'DA ESCLUDERE sempre: '+s.d.escludi.join('; ')+'\n':'')
+   +'Artisti che ascolta di piu\': '+p.artisti.slice(0,25).map(x=>x.nome).join('; ')+'\n'
+   +(piace.length?'Brani che gli sono piaciuti: '+lineaBrani(piace,20)+'\n':'')
+   +'Scegli '+quanti+' numeri diversi, nell\'ordine di ascolto. Al massimo 2 brani per artista; al massimo '+max+' di artisti che non ascolta.\n'
+   +'"perche" = massimo 10 parole in italiano; "energia" da 1 a 5.\n'
+   +'Rispondi SOLO con JSON: {"scelti":[{"n":1,"perche":"...","energia":3}]}\n'
+   +'LISTA:\n'+righe;
 }
 // Da dove conosce Sintonia questo artista? (codici di FONTI) Vuoto = non e' tra i tuoi ascolti.
 function fontiArtista(b,p){
@@ -755,34 +826,13 @@ function fontiArtista(b,p){
   for(const a of (b.artisti||[])){const c=f[norm(a)];if(c)return c}
   return '';
 }
-// Frase unica sul perche' del brano, in base ai fatti (da dove viene l'artista) e a cosa ha detto Gemini.
+// Frase unica sul perche' del brano.
 function testoPerche(b){
-  if(b.origine==='genere')return 'Ricerca per genere, non legata ai tuoi ascolti'+(b.motivo?' · '+b.motivo:'');
-  const cosa=b.origine==='scoperta'?(b.vicinoA?'Vicina a '+b.vicinoA:'Scelta per la tua descrizione'):
-    (b.fonti?'Ascolti già questo artista ('+[...new Set(String(b.fonti).split('').map(c=>ETICHETTA_COD[c]).filter(Boolean))].slice(0,3).join(', ')+')':
+  const cosa=b.origine==='scoperta'?(b.vicinoA?'Vicina a '+b.vicinoA:'Trovata su Spotify per la tua richiesta'):
+    (b.fonti&&b.origine==='noto'?'Ascolti già questo artista ('+[...new Set(String(b.fonti).split('').map(c=>ETICHETTA_COD[c]).filter(Boolean))].slice(0,3).join(', ')+')':
      (b.origine==='noto'?'Artista che ascolti':''));
   const extra=b.perche||(b.origine?'':b.motivo)||'';
   return (cosa&&extra?cosa+' · '+extra:cosa||extra);
-}
-function energiaDi(g){g=String(g).toLowerCase();if(g in ENERGIA)return ENERGIA[g];for(const k in ENERGIA)if(g.includes(k))return ENERGIA[k];return 3}
-function ricerche(s,p){
-  const ammesse=x=>!s.strum||!x[1];
-  const profilo=PROFILI[s.mood].filter(ammesse),ctx=PERCONTESTO[s.contesto].generi.filter(ammesse);
-  const ponti=[];
-  for(const g of p.generi)for(const k in PONTI)if(g.includes(k))PONTI[k].filter(ammesse).forEach(x=>ponti.push([x[0],'vicino a quello che ascolti ('+g+')']));
-  // Generi tuoi che coincidono con il mood o il contesto: prima scelta (ma solo se non servono brani senza voce).
-  const tuoi=s.strum?[]:p.generi.filter(g=>[...profilo,...ctx].some(x=>g.includes(x[0])||x[0].includes(g))).map(g=>[g,'un genere che ascolti spesso']);
-  const scelte=[],visto=new Set();
-  const metti=(g,motivo)=>{if(!visto.has(g)){visto.add(g);scelte.push({q:'genre:"'+g+'"',motivo,energia:energiaDi(g)})}};
-  mescola(tuoi).slice(0,3).forEach(x=>metti(x[0],x[1]));
-  mescola(ponti).slice(0,2).forEach(x=>metti(x[0],x[1]));
-  // Mood e contesto alternati.
-  const a=mescola(profilo),b=mescola(ctx);
-  for(let i=0;i<Math.max(a.length,b.length);i++){
-    if(a[i])metti(a[i][0],'adatto al mood ('+a[i][0]+')');
-    if(b[i])metti(b[i][0],'adatto a '+titoloDi(CONTESTI,s.contesto).toLowerCase()+' ('+b[i][0]+')');
-  }
-  return scelte;
 }
 function ordina(lista,ordine){
   if(ordine==='costante')return mescola(lista);
@@ -793,99 +843,57 @@ function ordina(lista,ordine){
   const pari=su.filter((_,i)=>i%2===0),dispari=su.filter((_,i)=>i%2===1).reverse();
   return [...pari,...dispari];
 }
-// Raccoglie brani rispettando le regole comuni (max 2 per artista, niente doppioni, filtri di adatto()).
-function raccoglitore(s,p,memo,quanti,modo,limiteNoti){
-  const fuori=[],perArtista={},titoli=new Set();let noti=0;
-  const aggiungi=b=>{
-    if(!b||fuori.length>=quanti||!adatto(b,s,p,memo,modo))return;
-    const a=b.artistiId[0]||b.artisti[0],t=chiaveBrano(b);
-    if(titoli.has(t)||(perArtista[a]||0)>=2)return;
-    if(limiteNoti!==null){ // privilegia artisti nuovi
-      const noto=!!fontiArtista(b,p);
-      if(noto&&noti>=limiteNoti)return;
-      if(noto)noti++;
-    }
-    titoli.add(t);perArtista[a]=(perArtista[a]||0)+1;fuori.push(b);
+// Prima i brani scelti da Gemini (nel suo ordine), poi, se ne mancano, altri candidati: allentando le regole un passo alla volta.
+function componi(s,p,memo,quanti,scelte,lista,cand){
+  const fuori=[],ids=new Set(),titoli=new Set(),per={};let scoperte=0;
+  const max=s.d?scopertePer(s.d,quanti):Math.floor(quanti*MAX_SCOPERTE);
+  const nuove=!!(s.d&&s.d.novita==='nuove');
+  const metti=(b,r,extra)=>{
+    if(fuori.length>=quanti||!ammesso(b,s,memo)||ids.has(b.id)||titoli.has(chiaveBrano(b)))return false;
+    const a=norm(b.artisti[0]),fonti=fontiArtista(b,p);
+    if(!r.ripeti&&proposto(b,memo))return false;
+    if((per[a]||0)>=r.perArtista)return false;
+    if(r.tetto&&!fonti&&scoperte>=max)return false;
+    if(r.soloNuovi&&b.mio)return false;
+    const x=Object.assign({},b,extra||{});
+    if(fonti){x.origine='noto';x.fonti=fonti}else{x.origine='scoperta';x.fonti='';scoperte++}
+    ids.add(b.id);titoli.add(chiaveBrano(b));per[a]=(per[a]||0)+1;fuori.push(x);return true;
   };
-  return {fuori,aggiungi};
-}
-const MAX_SCOPERTE=0.4; // al massimo il 40% della lista puo' essere di artisti che non ascolti ancora
-async function costruisciGemini(s,p,stato){
-  const memo=giaProposti(),quanti=s.numero,richiesti=Math.min(80,quanti+Math.max(6,Math.ceil(quanti*0.5)));
-  const maxScoperte=s.d?scopertePer(s.d,quanti):Math.floor(quanti*MAX_SCOPERTE);
-  const {fuori,aggiungi}=raccoglitore(s,p,memo,quanti,'gemini',null);
-  const visti=new Set();let nonTrovati=0,senzaLegame=0,proposti=0,scoperte=0;
-  // Fino a 3 giri: se dopo il primo mancano brani (non trovati su Spotify, scoperte senza legame con i tuoi artisti) Gemini ne propone altri.
-  for(let giro=0;giro<3&&fuori.length<quanti;giro++){
-    stato(fuori.length,quanti,giro?'Gemini cerca altri brani vicini ai tuoi gusti…':'Gemini sceglie i brani sui tuoi gusti…');
-    const servono=quanti-fuori.length;
-    let proposte;
-    try{
-      proposte=await chiediGemini(promptGemini(s,p,quanti,giro?Math.min(60,servono*2+4):richiesti,memo,giro?{scelti:fuori,servono,scopertePossibili:Math.max(0,maxScoperte-scoperte)}:null));
-    }catch(e){if(giro===0||e.tipo==='chiave'||e.tipo==='limite'||e.tipo==='permesso'||e.tipo==='accesso')throw e;break;}
-    let nuovePropose=0;
-    for(const prop of proposte){
-      if(fuori.length>=quanti)break;
-      const k=norm(prop.titolo)+'|'+norm(prop.artista);
-      if(visti.has(k))continue;visti.add(k);nuovePropose++;proposti++;
-      stato(fuori.length,quanti,'Cerco i brani su Spotify…');
-      try{
-        const trov=await risolvi(prop);
-        if(!trov){nonTrovati++;continue;}
-        const b=Object.assign({},trov);
-        const fonti=fontiArtista(b,p);
-        if(fonti){b.origine='noto';b.fonti=fonti;}
-        else{
-          // Artista che non ascolti ancora: ammesso solo come scoperta dichiarata, vicina a un artista che ascolti davvero.
-          const vicino=prop.vicino&&p.artisti.find(a=>norm(a.nome)===norm(prop.vicino));
-          // Con una descrizione scritta da te comanda la richiesta: il legame con i tuoi artisti non e' obbligatorio.
-          if((!vicino&&!s.d)||scoperte>=maxScoperte){senzaLegame++;continue;}
-          b.origine='scoperta';b.vicinoA=vicino?vicino.nome:'';
-        }
-        b.perche=prop.perche;b.motivo=prop.perche||b.motivo||'';b.energia=prop.energia||b.energia||3;
-        const prima=fuori.length;aggiungi(b);
-        if(fuori.length>prima&&b.origine==='scoperta')scoperte++;
-      }catch(e){if(e.tipo==='limite'||e.tipo==='permesso'||e.tipo==='accesso')throw e;nonTrovati++;}
-      await attesa(100);
-    }
-    if(!nuovePropose)break;
+  const dure={ripeti:false,perArtista:2,tetto:true,soloNuovi:nuove};
+  (scelte||[]).forEach(c=>{const b=lista[c.n-1];if(b)metti(b,{ripeti:true,perArtista:2,tetto:false,soloNuovi:nuove},{perche:c.perche,energia:c.energia,scelto:true})});
+  const diGemini=fuori.length;
+  const resto=cand.slice();resto.forEach(b=>{if(b.v===undefined)b.v=punteggio(b,s,p)});resto.sort((a,b)=>b.v-a.v);
+  const passi=[dure,{ripeti:false,perArtista:2,tetto:false,soloNuovi:nuove},{ripeti:true,perArtista:2,tetto:false,soloNuovi:nuove},
+    {ripeti:true,perArtista:4,tetto:false,soloNuovi:nuove},{ripeti:true,perArtista:999,tetto:false,soloNuovi:false}];
+  let ripetuti=0;
+  for(const r of passi){
+    if(fuori.length>=quanti)break;
+    resto.forEach(b=>{if(metti(b,r)&&proposto(b,memo))ripetuti++});
   }
-  return {brani:s.d?perDurata(ordina(fuori,s.d.andamento),s.d.minuti):ordina(fuori,PERCONTESTO[s.contesto].ordine),nonTrovati,senzaLegame,proposti,scoperte};
+  return {brani:fuori,diGemini,aggiunti:fuori.length-diGemini,ripetuti,scoperte:fuori.filter(b=>b.origine==='scoperta').length};
 }
-async function costruisciGenere(s,p,stato){
-  const memo=giaProposti(),quanti=s.numero;
-  const {fuori,aggiungi}=raccoglitore(s,p,memo,quanti,'genere',Math.ceil(quanti*0.3));
-  const rs=ricerche(s,p),maxChiamate=Math.ceil(quanti/2)+10;let chiamate=0;
-  for(let giro=0;giro<5&&fuori.length<quanti&&chiamate<maxChiamate;giro++){
-    for(const r of rs){
-      if(fuori.length>=quanti||chiamate>=maxChiamate)break;
-      const off=giro*10+Math.floor(Math.random()*3)*50;
-      chiamate++;stato(fuori.length,quanti,'Cerco i brani su Spotify…');
-      const res=await sp('/search?type=track&limit=10&offset='+off+'&q='+encodeURIComponent(r.q));
-      mescola((res&&res.tracks&&res.tracks.items)||[]).filter(Boolean).forEach(t=>{const b=brano(t,r.motivo,r.energia);b.origine='genere';aggiungi(b)});
-      await attesa(120); // un po' di respiro tra una richiesta e l'altra
-    }
-  }
-  return ordina(fuori,PERCONTESTO[s.contesto].ordine);
-}
-// Sceglie Gemini; se Gemini non c'e' o non risponde, si ripiega sulle ricerche per genere e la lista lo dice chiaramente.
+// Una playlist: candidati veri da Spotify, UNA richiesta a Gemini per sceglierli. Se Gemini non puo', si usa la lista ordinata.
 async function costruisci(s,p,stato){
-  let nota='';
+  const memo=giaProposti(),quanti=s.numero;
+  const cand=await raccogliCandidati(s,p,stato);
+  const lista=listaPerGemini(cand,s,p,memo);
+  if(!lista.length)throw new Errore('Spotify non mi ha dato brani adatti a questa richiesta. Prova a togliere qualche esclusione o riprova tra poco.','vuoto');
+  let scelte=null,nota='',tipo='';
   if(chiaveGemini()){
-    try{
-      const r=await costruisciGemini(s,p,stato);
-      if(r.brani.length)return {brani:r.brani,fonte:'gemini',nonTrovati:r.nonTrovati,senzaLegame:r.senzaLegame,proposti:r.proposti,scoperte:r.scoperte,nota:''};
-      if(s.d)throw new Errore('Non ho trovato brani adatti alla tua descrizione. Prova a renderla un po\' più larga.','gemini');
-      nota='Gemini ha proposto brani, ma nessuno era adatto ai tuoi gusti o presente su Spotify.';
-    }catch(e){
-      if(e.tipo==='limite'||e.tipo==='permesso'||e.tipo==='accesso'||e.tipo==='chiave')throw e;
-      if(s.d)throw e; // le ricerche per genere ignorerebbero la tua descrizione
-      nota=testoErrore(e);
-    }
-  }else if(s.d)throw new Errore('Per capire la descrizione serve la chiave Gemini.','chiave');
-  else nota='Manca la chiave Gemini.';
-  const brani=await costruisciGenere(s,p,stato);
-  return {brani,fonte:'genere',nonTrovati:0,nota};
+    stato(0,quanti,'Gemini sceglie dalla lista…');
+    try{scelte=await chiediGemini(promptScelta(s,p,quanti,lista))}
+    catch(e){nota=testoErrore(e);tipo=e.tipo}
+  }else{nota='Manca la chiave Gemini.';tipo='chiave'}
+  const r=componi(s,p,memo,quanti,scelte,lista,cand);
+  if(!r.brani.length)throw new Errore('Spotify non mi ha dato brani adatti a questa richiesta. Prova a togliere qualche esclusione o riprova tra poco.','vuoto');
+  const fonte=r.diGemini?'gemini':'lista';
+  if(fonte==='lista'){
+    if(!nota)nota='Gemini non ha scelto brani validi.';
+    r.brani=ordina(r.brani,s.d?s.d.andamento:PERCONTESTO[s.contesto].ordine);
+  }
+  const mancanti=quanti-r.brani.length;
+  if(s.d&&s.d.minuti)r.brani=perDurata(r.brani,s.d.minuti);
+  return {brani:r.brani,fonte,nota,tipoNota:tipo,aggiunti:fonte==='gemini'?r.aggiunti:0,ripetuti:r.ripetuti,scoperte:r.scoperte,mancanti,candidati:cand.length};
 }
 
 // ---------- schermate ----------
@@ -927,8 +935,8 @@ function tastiVoto(titolo,artista,id){
 function rigaPerche(b){
   if(b.motivo==='esempio')return '<i class="why">Brano di esempio</i>';
   const t=testoPerche(b);if(!t)return '';
-  const tipo=b.origine==='scoperta'?'scoperta':b.origine==='genere'?'genere':b.origine==='noto'?'noto':'';
-  const et=tipo==='scoperta'?'Scoperta':tipo==='genere'?'Per genere':tipo==='noto'?'Dai tuoi ascolti':'';
+  const tipo=b.origine==='scoperta'?'scoperta':b.origine==='noto'?'noto':'';
+  const et=tipo==='scoperta'?'Scoperta':tipo==='noto'?'Dai tuoi ascolti':'';
   const giaAscoltato=b.id&&(leggiJ(LS.prof)||{ascoltati:[]}).ascoltati.includes(b.id);
   return '<i class="why">'+(et?'<em class="tg '+tipo+'">'+et+'</em>':'')+esc(t)+(giaAscoltato?' · lo hai già ascoltato':'')+'</i>';
 }
@@ -1021,7 +1029,7 @@ function allarmeHtml(p){
   const rotte=lettureRotte(p),righe=[];
   if(LETT_ERR)righe.push('<li>'+esc(testoErrore(LETT_ERR))+'</li>');
   rotte.forEach(l=>righe.push('<li><b>'+esc(l.gruppo)+' ('+esc(l.nome)+')</b>: '+esc(MOTIVO_LETTURA[l.tipo]||MOTIVO_LETTURA.altro)+'.</li>'));
-  if(!righe.length&&p&&p.v===4&&braniLetti(p)<10)righe.push('<li>Ho letto solo '+braniLetti(p)+' brani dai tuoi ascolti: sono troppo pochi per capire i tuoi gusti. Ascolta un po\' di musica su Spotify e poi premi «Rileggi adesso».</li>');
+  if(!righe.length&&p&&p.v===5&&braniLetti(p)<10)righe.push('<li>Ho letto solo '+braniLetti(p)+' brani dai tuoi ascolti: sono troppo pochi per capire i tuoi gusti. Ascolta un po\' di musica su Spotify e poi premi «Rileggi adesso».</li>');
   if(!righe.length)return '';
   const serveRicollega=(LETT_ERR&&LETT_ERR.tipo==='permesso')||rotte.some(l=>l.tipo==='permesso');
   return '<div class="allarme" role="alert"><h2>Attenzione: una lettura dei tuoi ascolti non funziona</h2>'
@@ -1031,7 +1039,7 @@ function allarmeHtml(p){
 }
 function gustoCard(){
   const p=leggiJ(LS.prof);
-  if(!p||p.v!==4)return '<div class="card gusto" id="gusto"><h2>Il tuo gusto</h2><div class="mu">Non ho ancora letto i tuoi ascolti da Spotify.</div>'
+  if(!p||p.v!==5)return '<div class="card gusto" id="gusto"><h2>Il tuo gusto</h2><div class="mu">Non ho ancora letto i tuoi ascolti da Spotify.</div>'
     +'<div class="azioni"><button class="pri" data-az="rileggi">Leggi i miei ascolti adesso</button></div></div>';
   const gruppi=[],visti={};
   (p.letture||[]).forEach(l=>{(visti[l.gruppo]||(gruppi.push(visti[l.gruppo]=[l.gruppo,[]]),visti[l.gruppo]))[1].push(l)});
@@ -1205,17 +1213,6 @@ function paroleRapide(d){
   const e=listaEscludi(d.escludi);if(e.length)p.push('senza '+e.join(', '));
   return p.join(', ');
 }
-function leggiCriteri(testo){
-  const t=String(testo||''),a=t.indexOf('{'),b=t.lastIndexOf('}');
-  if(a<0||b<=a)return null;
-  let d;try{d=JSON.parse(t.slice(a,b+1))}catch(e){return null}
-  const s=(v,m)=>pulisciDescrizione(Array.isArray(v)?v.join(', '):v,m||80),uno=(v,l)=>l.includes(v)?v:'';
-  const c={titolo:s(d.titolo,40),generi:s(d.generi),epoca:s(d.epoca,40),lingua:s(d.lingua,60),energia:s(d.energia,30),ritmo:s(d.ritmo,30),
-    simili:s(d.simili,120),escludi:listaEscludi(Array.isArray(d.escludi)?d.escludi.join(','):d.escludi),
-    minuti:Math.min(180,Math.max(0,Math.round(+d.minuti)||0)),voce:uno(d.voce,['si','no']),novita:uno(d.novita,['nuove','conosciuti','ricordi','mix']),
-    andamento:uno(d.andamento,['costante','crescendo','calando','onda'])||'onda',altro:s(d.altro,120)};
-  return Object.keys(c).some(k=>k!=='andamento'&&String(c[k])!==''&&c[k]!==0)?c:null;
-}
 // I tocchi rapidi vincono sempre sulla frase.
 function applicaRapidi(c,r){
   c=Object.assign({},c);
@@ -1233,14 +1230,43 @@ function rigaCapito(c){
     c.voce==='no'?'solo strumentale':'',{nuove:'musica nuova',conosciuti:'brani che conosci',ricordi:'ricordi',mix:'conosciuti e nuovi'}[c.novita],
     c.minuti?'circa '+c.minuti+' minuti':'',c.escludi.length?'senza '+c.escludi.join(', '):''].filter(Boolean).join(' · ');
 }
-function interpreta(frase){
-  return chiediGemini('Traduci in criteri la richiesta di playlist di un ascoltatore. Richiesta: «'+frase+'»\n'
-    +'Metti SOLO cio\' che la richiesta dice o implica chiaramente; il resto lascialo vuoto. Rispondi SOLO con JSON, testi brevissimi in italiano: '
-    +'{"titolo":"nome corto della playlist (max 5 parole)","generi":"","epoca":"","lingua":"es. italiano, oppure: niente cantato in inglese","energia":"bassa, media o alta","ritmo":"es. lento, oppure 120-140 bpm",'
-    +'"simili":"artisti a cui assomigliare","escludi":["solo nomi di artisti o titoli da escludere"],"minuti":0,"voce":"si, no (= solo strumentale) o vuoto","novita":"nuove, conosciuti, ricordi, mix o vuoto",'
-    +'"andamento":"costante, crescendo, calando o onda","altro":"momento o attivita\' e ogni altra condizione"}',leggiCriteri);
+// La frase si capisce SUL TELEFONO (nessuna richiesta a Gemini): serve a cercare i brani giusti su Spotify.
+// La frase intera va poi a Gemini nell'unica richiesta di scelta.
+const GENERI_PAROLE=[['hip hop','hip hop'],['bossa','bossa nova'],['lo ?-?fi','lo-fi'],['r&b','r&b'],['rock','rock'],['indie','indie'],['pop','pop'],['rap','rap'],['trap','trap'],
+ ['jazz','jazz'],['house','house'],['techno','techno'],['elettronica','electronic'],['classica','classical'],['piano','piano'],['ambient','ambient'],['soul','soul'],
+ ['funk','funk'],['metal','metal'],['punk','punk'],['reggaeton','reggaeton'],['reggae','reggae'],['blues','blues'],['folk','folk'],['country','country'],['disco','disco'],
+ ['cantautor[ie]','cantautori'],['edm','edm'],['synthwave','synthwave'],['colonne sonore','soundtrack'],['acustic[ao]','acoustic']];
+function capisciFrase(frase){
+  const f=' '+String(frase||'').toLowerCase()+' ';
+  const parola=re=>new RegExp('(^|[^a-zà-ù])(?:'+re+')(?![a-zà-ù])').test(f);
+  const italiano=parola('italian[oaie]'),inglese=parola('inglese')&&!/(niente|no|senza)[^,.]{0,20}inglese/.test(f);
+  const generi=GENERI_PAROLE.filter(x=>parola(x[0])).map(x=>x[1]);
+  let cerca=generi.slice(0,4);
+  if(italiano){
+    const it={rock:'italian rock',pop:'italian pop',rap:'italian hip hop','hip hop':'italian hip hop',trap:'italian trap',indie:'italian indie'};
+    cerca=cerca.length?cerca.map(g=>it[g]||g):['italian pop','cantautori','italian indie'];
+  }
+  let anni='';
+  const m=f.match(/anni\s*'?\s*(19\d0|20\d0|\d0)(?!\d)/);
+  if(m){let a=+m[1];if(a<100)a+=a<=20?2000:1900;anni=a+'-'+(a+9)}
+  let minuti=0;
+  const mm=f.match(/(\d{1,3})\s*min/),oo=f.match(/(\d)\s*or[ae]/);
+  if(mm)minuti=+mm[1];else if(oo)minuti=+oo[1]*60;else if(/un['’ ]\s*ora/.test(f))minuti=60;
+  const pulisci=x=>x.trim().replace(/^(i|gli|le|la|il|lo)\s+/,'');
+  const escludi=[];
+  f.replace(/(?:senza|niente|escludi|non voglio)\s+([^,.;]+)/g,(t,x)=>{if(!/voce|parole|cantat|testo/.test(x))x.split(/\s+(?:e|né|ne)\s+/).forEach(y=>escludi.push(pulisci(y)));return t});
+  const sim=[];
+  f.replace(/(?:simil[ei] a|tipo|sullo stile di|alla maniera di)\s+([^,.;]+)/g,(t,x)=>{sim.push(pulisci(x));return t});
+  const voceNo=/strumental|senza voce|senza parole/.test(f);
+  const c={titolo:'',generi:generi.join(', '),cerca,anni,epoca:anni?'anni '+anni.slice(0,4):'',lingua:italiano?'italiano':inglese?'inglese':'',
+    energia:parola('energia alta|energic[ao]|carica|palestra')?'alta':parola('energia bassa|calm[ao]|tranquill[ao]|rilassante|lent[ao]|soft')?'bassa':parola('energia media')?'media':'',
+    ritmo:'',simili:sim.slice(0,4).join(', '),escludi:listaEscludi(escludi.join(',')),minuti:Math.min(180,minuti),voce:voceNo?'no':'',
+    novita:/solo musica nuova|musica nuova|novit|uscite recenti|appena uscit/.test(f)?'nuove':/ricordi|di una volta/.test(f)?'ricordi':/che conosco/.test(f)&&!/nuov/.test(f)?'conosciuti':/nuov/.test(f)?'mix':'',
+    andamento:/crescendo|palestra|allena/.test(f)?'crescendo':/dormire|rilass/.test(f)?'calando':/studi|concentr|lavor/.test(f)?'costante':'onda',altro:''};
+  c.titolo=pulisciDescrizione(generi.length?generi.slice(0,2).join(' e ')+(italiano?' italiano':''):String(frase||'').split(/[,.]/)[0].split(/\s+/).slice(0,5).join(' '),40);
+  c.titolo=c.titolo?c.titolo.charAt(0).toUpperCase()+c.titolo.slice(1):'Su richiesta';
+  return c;
 }
-function scopertePer(d,quanti){return d.novita==='conosciuti'||d.novita==='ricordi'?Math.floor(quanti*0.15):quanti}
 function braniPer(minuti){return minuti?Math.min(50,Math.max(6,Math.round(minuti/3.4))):20}
 // Taglia la lista quando la durata chiesta e' raggiunta.
 function perDurata(lista,minuti){
@@ -1248,23 +1274,6 @@ function perDurata(lista,minuti){
   let tot=0;const out=[];
   for(const b of lista){if(tot>=minuti*60000)break;out.push(b);tot+=b.ms||200000}
   return out;
-}
-function promptDescrizione(s,p,quanti,richiesti,extra,piace,evita,giaVisti){
-  const d=s.d,max=scopertePer(d,quanti);
-  return 'Sei un esperto di musica e crei playlist Spotify personali.\n'
-   +'RICHIESTA DELL\'ASCOLTATORE (ha la precedenza su tutto, rispettala per ogni brano): «'+d.riga+'»\n'
-   +(d.voce==='no'?'SOLO brani strumentali, senza voce.\n':'')
-   +(d.escludi.length?'DA ESCLUDERE sempre (artisti o brani): '+d.escludi.join('; ')+'\n':'')
-   +({nuove:'Solo brani che con ogni probabilita\' non ha mai ascoltato.\n',conosciuti:'Soprattutto brani e artisti che gia\' ascolta.\n',ricordi:'Soprattutto brani che amava tempo fa, non quelli delle ultime settimane.\n'}[d.novita]||'')
-   +'La playlist finale avra\' '+quanti+' brani: proponine '+richiesti+'.\n'
-   +'I SUOI GUSTI (usali per scegliere, tra i brani che rispettano la richiesta, quelli piu\' vicini a lui; se la richiesta va altrove, segui la richiesta):\n'+profiloPerGemini(p)
-   +(piace.length?'- Brani che gli sono piaciuti: '+lineaBrani(piace,30)+'\n':'')
-   +(evita.length?'- Brani da NON riproporre: '+lineaBrani(evita,40)+'\n':'')
-   +(giaVisti?'- Gia\' proposti di recente (non ripeterli): '+giaVisti+'\n':'')
-   +(extra&&extra.scelti&&extra.scelti.length?'GIA\' SCELTI (non ripeterli): '+lineaBrani(extra.scelti.map(b=>({titolo:b.titolo,artista:(b.artisti||[])[0]||''})),80)+'\nMancano ancora '+extra.servono+' brani.\n':'')
-   +'REGOLE: al massimo '+max+' brani di artisti che non sono nell\'elenco. Al massimo 2 brani per artista. Niente versioni slowed, sped up, nightcore, karaoke, cover o tribute. Solo brani reali presenti su Spotify, con titolo e artista esatti.\n'
-   +'"vicino_a" = un artista dell\'elenco se c\'e\' un legame, altrimenti vuoto. "perche" = frase brevissima in italiano su come rispetta la richiesta. "energia" da 1 a 5.\n'
-   +'Rispondi SOLO con JSON: {"brani":[{"titolo":"...","artista":"...","vicino_a":"","perche":"...","energia":3}]}';
 }
 function mostraDescr(){
   const m=modelli();
@@ -1275,7 +1284,7 @@ function mostraDescr(){
     +'<div class="rapidi">'+RAPIDI.map(g=>'<div class="cg">'+g.nome+'</div><div class="pills" role="group" aria-label="'+g.nome+'">'
       +g.voci.map(v=>'<button data-r="'+g.k+'" data-v="'+v[0]+'" aria-pressed="'+(DESCR[g.k]===v[0])+'">'+v[1]+'</button>').join('')+'</div>').join('')+'</div>'
     +'<input class="campo" id="dex" aria-label="Escludi artista o brano" placeholder="Escludi artista o brano" value="'+esc(DESCR.escludi)+'">'
-    +'<details class="and"><summary>Come funziona</summary><div class="mu">Scrivi o detta cosa vuoi (il microfono è sulla tastiera). Gemini lo traduce in «Ho capito: …»: correggilo se serve e conferma. Lingua, epoca e ritmo li giudica Gemini (Spotify non li dà), quindi qualche brano può sfuggire. Artisti e brani esclusi (più di uno: separali con la virgola) vengono sempre tolti. I tocchi rapidi valgono più della frase; tocca di nuovo per toglierli.</div></details></div>';
+    +'<details class="and"><summary>Come funziona</summary><div class="mu">Scrivi o detta cosa vuoi (il microfono è sulla tastiera). Sintonia ti mostra «Ho capito: …»: correggilo se serve e conferma. Poi cerca su Spotify tanti brani veri e Gemini sceglie solo tra quelli. Lingua, epoca e ritmo li giudica Gemini, quindi qualche brano può sfuggire. Artisti e brani esclusi (più di uno: separali con la virgola) vengono sempre tolti. I tocchi rapidi valgono più della frase; tocca di nuovo per toglierli.</div></details></div>';
   const cambiato=()=>{salvaDescr();CAPITO=null;$('dcap').innerHTML=''};
   $('dtx').oninput=()=>{DESCR.testo=$('dtx').value;cambiato()};
   $('dex').oninput=()=>{DESCR.escludi=$('dex').value;cambiato()};
@@ -1303,19 +1312,16 @@ async function capisci(){
   const frase=[pulisciDescrizione(DESCR.testo,300),paroleRapide(DESCR)].filter(Boolean).join('. ');
   if(!frase){$('dcap').innerHTML='<div class="err">Scrivi cosa vuoi ascoltare, o tocca una scelta qui sotto.</div>';return}
   if(!collegato()){$('dcap').innerHTML='<div class="err">Prima collega Spotify, in alto.</div>';return}
-  const chiesto=JSON.stringify(DESCR),b=$('dvai');b.disabled=true;$('dcap').innerHTML='<div class="mu">Sto capendo…</div>';
-  try{
-    const c=applicaRapidi(await interpreta(frase),DESCR);
-    if(chiesto===JSON.stringify(DESCR))mostraCapito(c); // se nel frattempo hai cambiato qualcosa, non vale piu'
-  }catch(e){erroreDescr(e)}finally{b.disabled=false}
+  mostraCapito(applicaRapidi(capisciFrase(frase),DESCR),frase);
 }
-function mostraCapito(c){
-  const riga=rigaCapito(c);CAPITO={c,riga};
+function mostraCapito(c,frase){
+  const riga=pulisciDescrizione(frase,400);CAPITO={c,riga};
   $('dcap').innerHTML='<div class="capito"><label for="driga">Ho capito:</label><textarea id="driga" rows="3" maxlength="400">'+esc(riga)+'</textarea>'
+    +(rigaCapito(c)?'<div class="mu">Cerco: '+esc(rigaCapito(c))+'</div>':'')
     +'<div class="azioni"><button class="pri" id="dok">Va bene, prepara</button><button id="dsalva">Salva come modello</button></div></div>';
   $('dok').onclick=conferma;
   $('dsalva').onclick=()=>{
-    salvaModello(c.titolo,$('driga').value,riga);const t=$('driga').value;mostraDescr();mostraCapito(c);$('driga').value=t;
+    salvaModello(c.titolo,$('driga').value,riga);const t=$('driga').value;mostraDescr();mostraCapito(c,riga);$('driga').value=t;
     $('dsalva').textContent='Salvato ✓';$('dsalva').disabled=true;
   };
 }
@@ -1329,12 +1335,9 @@ async function conferma(){
   if(OCCUPATO||!CAPITO)return;
   let {c,riga}=CAPITO;const scritta=pulisciDescrizione($('driga').value,400);
   if(!scritta){$('driga').value=riga;return}
-  if(scritta!==pulisciDescrizione(riga,400)){ // hai corretto la riga: vale quella
-    $('dok').disabled=true;$('dok').textContent='Rileggo la correzione…';
-    try{c=applicaRapidi(await interpreta(scritta),{})}catch(e){erroreDescr(e);return}
-  }
+  if(scritta!==pulisciDescrizione(riga,400))c=applicaRapidi(capisciFrase(scritta),{}); // hai corretto la riga: vale quella
   $('dcap').innerHTML='';CAPITO=null;
-  const d=Object.assign({},c,{riga:scritta});
+  const d=Object.assign({},c,{riga:scritta,dettagli:rigaCapito(c)});
   await prepara({d,mood:'calmo',contesto:'studio',strum:d.voce==='no',numero:braniPer(d.minuti)});
   const a=$('app');if(a.scrollIntoView)a.scrollIntoView({block:'start'});
 }
@@ -1495,7 +1498,7 @@ async function prepara(richiesta){
     try{await impara(false)}catch(e){if(e.tipo==='limite'||e.tipo==='accesso')throw e;} // cosa hai ascoltato dalle playlist precedenti
     const r=await costruisci(s,p,(n,t,msg)=>{const a=$('att');if(a)a.textContent=(msg||'Sto scegliendo i brani…')+' '+n+' di '+t;});
     ricordaProposti(r.brani);
-    const lista={quando:Date.now(),scelte:s,brani:r.brani,fonte:r.fonte,nonTrovati:r.nonTrovati,senzaLegame:r.senzaLegame||0,proposti:r.proposti||0,scoperte:r.scoperte||0,nota:r.nota,lettureRotte:rotte.length,braniLetti:braniLetti(p)};
+    const lista={quando:Date.now(),scelte:s,brani:r.brani,fonte:r.fonte,aggiunti:r.aggiunti,ripetuti:r.ripetuti,mancanti:r.mancanti,candidati:r.candidati,scoperte:r.scoperte,nota:r.nota,tipoNota:r.tipoNota,lettureRotte:rotte.length,braniLetti:braniLetti(p)};
     salva(LS.lista,JSON.stringify(lista));
     mostraLista(lista);
   }catch(e){
@@ -1509,15 +1512,17 @@ async function mostraLista(l){
   const s=l.scelte,nome=nomePlaylist(s);
   let h='<div class="prova"><b>Prova</b>Questa è solo un\'anteprima: su Spotify non è stato creato niente.</div>';
   if(l.lettureRotte)h+='<div class="allarme" role="alert"><h2>Una lettura dei tuoi ascolti non ha funzionato</h2>Questa lista può non rispecchiare i tuoi gusti. Tocca «Gusto» nel menu: lì c'+(l.lettureRotte===1?'è scritta':'sono scritte')+' cosa non va e il tasto per ricollegare.</div>';
-  if(l.fonte==='gemini'){
-    const scartati=(l.nonTrovati||0)+(l.senzaLegame||0),noti=l.brani.filter(b=>b.origine==='noto').length,sc=l.brani.filter(b=>b.origine==='scoperta').length;
-    h+='<div class="info">Scelta da Gemini sui tuoi ascolti: '+noti+(noti===1?' brano di un artista che ascolti':' brani di artisti che ascolti')+', '+sc+(sc===1?' scoperta dichiarata vicina ai tuoi gusti':' scoperte dichiarate vicine ai tuoi gusti')+'. Sotto ogni brano trovi il perché.'+(scartati?' '+scartati+(scartati===1?' brano proposto è stato scartato':' brani proposti sono stati scartati')+' (non trovati su Spotify o senza legame con i tuoi artisti).':'')+'</div>';
-    if(l.proposti>=5&&scartati/l.proposti>0.5)h+='<div class="card err">Più della metà dei brani proposti da Gemini è stata scartata: la lista può essere corta o meno adatta. Riprova a preparare la lista.</div>';
-  }
-  else if(l.fonte==='genere')h+='<div class="card err">Questa lista non è stata scelta da Gemini ('+esc(l.nota||'Gemini non disponibile')+') ma con ricerche per genere: può essere meno adatta a te.</div>';
+  const noti=l.brani.filter(b=>b.origine==='noto').length,sc=l.brani.filter(b=>b.origine==='scoperta').length;
+  const conta=noti+(noti===1?' brano di un artista che ascolti':' brani di artisti che ascolti')+', '+sc+(sc===1?' scoperta':' scoperte');
+  if(l.fonte==='gemini')h+='<div class="info">Scelta da Gemini tra brani che su Spotify ci sono davvero: '+conta+'.'
+    +(l.aggiunti?' '+l.aggiunti+(l.aggiunti===1?' brano l\'ho aggiunto io':' brani li ho aggiunti io')+' dalla stessa lista, per arrivare al numero chiesto.':'')+'</div>';
+  else if(l.fonte==='lista')h+='<div class="card">'+esc(String(l.nota||'Gemini non è disponibile.'))+' Ho preparato lo stesso la lista, ordinata in base ai tuoi ascolti: '+conta+'.'
+    +(l.tipoNota==='chiave'?'<div class="azioni"><button id="ric2">'+(chiaveGemini()?'Cambia la chiave Gemini':'Collega Gemini')+'</button></div>':'')+'</div>';
+  if(l.ripetuti)h+='<div class="info">'+l.ripetuti+(l.ripetuti===1?' brano era già stato proposto':' brani erano già stati proposti')+' in passato: li ho rimessi perché di nuovi non ce n\'erano abbastanza.</div>';
+  if(l.mancanti>0)h+='<div class="card err">Ho trovato solo '+l.brani.length+' brani adatti: ne mancano '+l.mancanti+'. Prova una richiesta un po\' più larga.</div>';
   h+='<div class="card" id="crea"><div class="mu">Controllo le playlist di Sintonia…</div></div>';
   h+=elenco(l.brani,s,true);
-  $('app').innerHTML=h;piede(leggiJ(LS.prof));
+  $('app').innerHTML=h;piede(leggiJ(LS.prof));legaErrore();
   if(!l.brani.length){$('crea').remove();return;}
   if(!puoCreare()){$('crea').outerHTML=ricollegaCard();legaRicollega();return;}
   let esistente=null;
