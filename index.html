@@ -793,7 +793,7 @@ function listaPerGemini(cand,s,p,memo){
   ok.sort((a,b)=>(proposto(a,memo)-proposto(b,memo))||(b.v-a.v));
   const visti=new Set(),per={},miei=[],nuovi=[];
   for(const b of ok){
-    const t=chiaveBrano(b),a=norm(b.artisti[0]);
+    const t=chiaveBrano(b),a=norm(b.artisti[0])+(b.da.includes('u')?'|uscite':''); // le uscite recenti hanno posti loro
     if(visti.has(t)||(per[a]||0)>=6)continue;
     visti.add(t);per[a]=(per[a]||0)+1;(b.mio?miei:nuovi).push(b);
   }
