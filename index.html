@@ -149,16 +149,16 @@ textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 <div class="velo" id="nov" hidden><div class="card">
   <h2>Novità <span class="mu" id="novv"></span></h2>
   <ul>
-    <li>La durata ora è rispettata: se chiedi 30 minuti la playlist dura circa 30 minuti, contando la lunghezza vera di ogni brano.</li>
-    <li>I brani lunghissimi non occupano più tutta la playlist, e sopra la lista vedi quanti minuti dura.</li>
-    <li>Puoi dire anche «mezz’ora», «un’ora e mezza» o «due ore».</li>
+    <li>Nuova playlist «Natale»: brani di Natale italiani e internazionali, classici e nuovi, con ogni tanto un brano non natalizio nel tuo gusto.</li>
+    <li>Si aggiorna da sola ogni pochi giorni, cambiando solo qualche brano per volta, fino al 6 gennaio. Dopo il 6 gennaio smette di aggiornarsi e la lasci com’è.</li>
+    <li>Nella voce «Playlist» vedi la scheda Natale e con un tocco scegli quanti brani non natalizi vuoi (da nessuno a tanti).</li>
   </ul>
   <button class="pri" id="novok">Ok, ho capito</button>
 </div></div>
 
 <script>
 'use strict';
-const VERSIONE='2.8.0';
+const VERSIONE='2.9.0';
 // Permessi: leggere gli ascolti (piu' ascoltati, recenti, brani salvati), leggere l'elenco delle tue playlist
 // (per riconoscere quelle di Sintonia) e creare/modificare playlist PRIVATE.
 // Per "smettere di seguire" le vecchie playlist (solo dopo il tuo tocco su «Togli queste N playlist») Spotify vuole
@@ -1161,7 +1161,8 @@ function rapideHtml(){
   if(LIB.stato==='ok'){
     const l=FISSE.map(f=>{const x=LIB.lista.find(y=>y.prop===LIB.mioId&&y.nome===nomeFissa(f));
       return x?'<a class="btn" href="'+esc(x.link||('https://open.spotify.com/playlist/'+x.id))+'" target="_blank" rel="noopener">▶ '+esc(f.nome)+'</a>':''}).join('');
-    if(l)h+='<div class="scorciatoie" aria-label="Apri una playlist">'+l+'</div>';
+    const nx=naleX(),ln=nx&&!nataleFinito(nx.desc)?'<a class="btn" href="'+esc(nx.link||('https://open.spotify.com/playlist/'+nx.id))+'" target="_blank" rel="noopener">▶ Natale</a>':'';
+    if(l||ln)h+='<div class="scorciatoie" aria-label="Apri una playlist">'+ln+l+'</div>';
   }
   return h;
 }
@@ -1393,6 +1394,48 @@ async function inviaDescrizioni(){
     return null;
   }catch(e){avviso('Descrizione salvata sul telefono ma non ancora su Spotify: '+testoErrore(e),'err');return e}
 }
+// ---------- la playlist di Natale (la crea e la aggiorna il PC Lenovo dal 15 novembre al 6 gennaio) ----------
+// Qui si vede e si cambia solo la quota di brani NON natalizi: sta scritta nella descrizione come "Quota: N%" e il PC la legge al giro dopo.
+const NATALE_NOME=PREFISSO+' · Natale';
+const QUOTE=[[0,'Nessuno'],[8,'Pochi'],[13,'Normale'],[20,'Di più'],[33,'Tanti']];
+const quotaDi=desc=>{const m=codiciVia(desc).match(/Quota:\s*(\d{1,2})\s*%/);return m?+m[1]:13};
+const nataleFinito=desc=>/Natale finito/.test(codiciVia(desc));
+function nataleStagione(){const d=new Date(),m=d.getMonth()+1,g=d.getDate();return m===12||(m===11&&g>=15)||(m===1&&g<=6)}
+const unSu=q=>q<=0?'nessun brano non natalizio':'circa 1 brano su '+Math.round(100/q)+' non è di Natale';
+function componiQuota(desc,q){
+  const d=codiciVia(desc);
+  return /Quota:\s*\d{1,2}\s*%/.test(d)?d.replace(/Quota:\s*\d{1,2}\s*%/,'Quota: '+q+'%'):d.replace(/\s+$/,'')+' Quota: '+q+'%';
+}
+const naleX=()=>LIB.lista.find(y=>y.prop===LIB.mioId&&y.nome===NATALE_NOME);
+function nataleCard(){
+  if(LIB.stato!=='ok')return '';
+  const x=naleX(),stag=nataleStagione();
+  if(!x&&!stag)return '';
+  if(!x)return '<div class="card" id="natale"><h2>Natale</h2><div class="mu">Brani di Natale italiani e internazionali, con qualche brano non natalizio nel tuo gusto.</div>'
+    +'<div class="card mini"><p>Non ancora creata: la crea il PC Lenovo al prossimo giro (entro qualche ora) e la tiene aggiornata fino al 6 gennaio.</p></div></div>';
+  const fin=nataleFinito(x.desc),g=giroDi(x.desc),q=quotaDi(x.desc);
+  const stato=fin?'Natale finito: dopo il 6 gennaio non si aggiorna più.'
+    :(g?'Aggiornata '+quandoTxt(g)+'. Ogni 3 giorni cambia qualche brano, fino al 6 gennaio.':'Creata, in attesa del primo aggiornamento.');
+  const pills=QUOTE.map(([v,n])=>'<button data-nq="'+v+'" aria-pressed="'+(v===q)+'"'+(fin?' disabled':'')+'>'+esc(n)+'</button>').join('');
+  return '<div class="card" id="natale"><h2>Natale</h2>'
+    +'<div class="brano"><div class="t"><b>Natale</b><span>'+esc(stato)+'</span><i>'+(x.n!==null?x.n+' brani':'')+'</i></div>'
+    +'<a class="btn" href="'+esc(x.link||('https://open.spotify.com/playlist/'+x.id))+'" target="_blank" rel="noopener">Apri</a></div>'
+    +'<div class="cg">Brani non natalizi</div><div class="pills" role="group" aria-label="Quota di brani non natalizi">'+pills+'</div>'
+    +'<div class="mu">Adesso: '+esc(unSu(q))+'. Il cambio vale dal prossimo aggiornamento del PC Lenovo (entro un giorno).</div></div>';
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('button[data-nq]');if(!b||OCCUPATO)return;
+  const q=+b.getAttribute('data-nq'),x=naleX();if(!x||!QUOTE.some(v=>v[0]===q))return;
+  OCCUPATO=true;document.querySelectorAll('button[data-nq]').forEach(y=>y.disabled=true);
+  try{
+    await trovaMie(LIB.mioId);
+    if(!MIE.has(x.id))throw new Errore('Quella playlist non risulta più creata da Sintonia: non la tocco.','regola');
+    const nuova=componiQuota(x.desc,q);
+    await scrivi('descrivi',x.id,{description:nuova});
+    x.desc=nuova;avviso('Fatto: '+unSu(q)+'. Vale dal prossimo aggiornamento.','okc');
+  }catch(err){avviso(testoErrore(err),'err')}
+  OCCUPATO=false;extra();
+});
 function legaFisse(){
   document.querySelectorAll('button[data-fd]').forEach(b=>b.onclick=()=>{APERTA=b.getAttribute('data-fd');extra()});
   document.querySelectorAll('button[data-fm]').forEach(b=>b.onclick=()=>{
@@ -1417,7 +1460,7 @@ function extra(){
   const si=collegato(),prima='<div class="card mu">Prima collega Spotify, nella voce «Crea».</div>';
   $('allarme').innerHTML=si?allarmeHtml(leggiJ(LS.prof)):'';
   $('rapide').innerHTML=rapideHtml();
-  $('v-playlist').innerHTML=si?fisseCard()+andamentoCard()+vecchieCard():prima;
+  $('v-playlist').innerHTML=si?nataleCard()+fisseCard()+andamentoCard()+vecchieCard():prima;
   $('v-gusto').innerHTML=si?gustoCard():prima;
   $('chiave').innerHTML=si&&(!chiaveGemini()||MOSTRA_CHIAVE)?chiaveCard():'';
   const letta=$('leggi')&&$('leggi').open;$('info').innerHTML=infoCard();if(letta)$('leggi').open=true;
