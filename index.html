@@ -13,152 +13,178 @@
 <style>
 :root{--bg:#0b0e13;--pan2:#10141b;--pan:#141922;--btn:#222a37;--pill:#2a3140;--line:#262d3a;
   --tx:#eef1f6;--mu:#8f9aae;--on-ac:#fff;--ac:#ff5a1f;--ok:#2ecc71;--ko:#ff4d4d;--ye:#ffc233;
-  --velo:rgba(0,0,0,.8);--sh-pop:0 10px 40px #000a;--top:#0e1218;--bl:#4aa3ff;--neutro:#444c5a;
-  --ko-bg:#3d1717;--ko-line:#7a2a2a;--ac-bg:#2b1a10;--tap:48px;--barra-h:64px;color-scheme:dark}
+  --velo:rgba(0,0,0,.7);--top:#0e1218;--ko-bg:#3d1717;--ko-line:#7a2a2a;--ac-bg:#2b1a10;--tap:48px;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,"Segoe UI",Arial,sans-serif}
-body{padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
-.wrap{max-width:640px;margin:0 auto;padding:12px 16px 0}
-header.top{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--top);border-bottom:1px solid var(--line)}
-header.top img{width:32px;height:32px;border-radius:8px;flex:none}
-header.top h1{flex:1;margin:0;font-size:18px;font-weight:700;letter-spacing:1px;text-transform:uppercase;min-width:0}
-header.top h1 .v{font-size:.8em;color:var(--mu);font-weight:400;letter-spacing:0;text-transform:none}
-header.top nav{display:none;gap:4px}
-header.top nav button{border:0;background:transparent;color:var(--mu);border-radius:8px;min-height:40px}
-header.top nav button[aria-current="page"]{background:var(--ac);color:var(--on-ac)}
-nav.barra{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:2px;background:rgba(14,18,24,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
-nav.barra button{flex:1;min-height:56px;padding:0;border:0;background:transparent;color:var(--mu);font-size:11px;font-weight:600;flex-direction:column;gap:2px}
-nav.barra svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-nav.barra button[aria-current="page"]{color:var(--ac)}
-nav.barra button[aria-current="page"] svg{stroke-width:2.4}
-@media (min-width:901px){header.top nav{display:flex}nav.barra{display:none}body{padding-bottom:28px}}
+#guscio{max-width:390px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:calc(84px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+header#testa{display:flex;align-items:center;gap:8px;height:56px;padding:0 8px 0 12px;background:var(--top);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3;padding-top:env(safe-area-inset-top);box-sizing:content-box}
+header#testa h1{font-size:22px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ind{min-width:48px;min-height:48px;border:0;background:transparent;color:var(--mu);font-size:22px;border-radius:12px;padding:0}
+main{padding:16px 12px 0}
 section[hidden]{display:none}
+nav.barra{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:390px;display:flex;background:var(--top);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:4}
+nav.barra button{flex:1;min-height:60px;border:0;background:transparent;color:var(--mu);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;border-radius:0;padding:0}
+nav.barra svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.barra button[aria-current="page"]{color:var(--ac)}
+nav.barra .pallino{position:absolute;top:8px;left:calc(50% + 10px);width:10px;height:10px;border-radius:50%;background:var(--ac)}
+button,a.btn{font:inherit;color:var(--tx);background:var(--btn);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+button.pri,a.btn.pri{width:100%;background:var(--ac);border-color:var(--ac);color:var(--on-ac);font-weight:700;font-size:18px;min-height:52px;border-radius:14px}
 button.ko{background:var(--ko-bg);border-color:var(--ko-line)}
-.scorciatoie{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.scorciatoie a.btn{border-radius:99px;background:var(--pill);border-color:var(--pill);min-height:var(--tap);font-size:14px}
-.banner{background:var(--ac-bg);border:1px solid var(--ac);border-radius:10px;padding:8px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center;justify-content:space-between}
-details.det{background:var(--pan);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;padding:0 16px}
-details.det>summary{min-height:var(--tap);font-weight:700;list-style:none}
-details.det>summary::-webkit-details-marker{display:none}
-details.det>summary::after{content:"\203A";margin-left:auto;color:var(--mu);font-size:1.4em}
-details.det[open]>summary::after{transform:rotate(90deg)}
-details.det[open]{padding-bottom:12px}
-details.det .card{border:0;padding:0;background:none;margin:0}
-details.det .card>h2{display:none}
-/* un solo bottone arancione per schermata */
-#v-crea:has(#dok,#crea .pri,#acc,#ric,#ric2) #dvai,#v-crea:has(#dok,#crea .pri,#acc) #prep{background:var(--btn);border-color:var(--line);color:var(--tx)}
-body.scollegato #v-crea{display:flex;flex-direction:column}
-body.scollegato #app{order:-1}
-button,a.btn{font:inherit;color:var(--tx);background:var(--btn);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-button.pri,a.btn.pri{background:var(--ac);border-color:var(--ac);color:var(--on-ac);font-weight:700;min-height:52px}
-button.lnk{background:none;border:0;color:var(--mu);text-decoration:underline;padding:6px 4px;min-height:48px}
+button.lnk{background:none;border:0;color:var(--mu);text-decoration:underline;padding:6px 4px;min-height:48px;text-align:left}
 button:disabled{opacity:.4}
-button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
-.card h2{margin:0 0 .4em;font-size:1.05em}
+button:active,a.btn:active,.tessera:active,.riga-v:active{filter:brightness(1.35);transform:scale(.98)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.grande{font-size:28px;font-weight:700;margin:0 0 12px;line-height:1.2}
+.sub{color:var(--mu);margin:0 0 12px}
+.tessere{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}
+.tessera{min-height:104px;background:var(--pan);border:2px solid var(--line);border-radius:16px;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:12px 14px;font-size:18px;font-weight:600;text-align:left}
+.tessera b{font-size:26px;font-weight:400}
+.tessera[aria-pressed="true"]{border-color:var(--ac);background:var(--ac-bg)}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.card h2{margin:0 0 8px;font-size:18px}
 .card.mini{background:var(--pan2);padding:10px 14px;margin:8px 0 0}
-.card.mini h2{font-size:.95em}
-.card.mini p{margin:0;font-size:14px;color:var(--mu)}
+.card.mini h2{font-size:16px}
+.card.mini p{margin:0;color:var(--mu)}
 .mu{color:var(--mu)}
-.prova{background:#2e2610;border:1px solid var(--ye);border-radius:10px;padding:10px 14px;margin-bottom:10px}
-.prova b{color:var(--ye);letter-spacing:.06em;text-transform:uppercase;display:block;font-size:1.05em}
+.vuoto{text-align:center;padding:28px 12px}
+.vuoto .ico{font-size:44px}
+.vuoto p{color:var(--mu);margin:8px 0 16px}
+.riga-v{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:0 14px;background:var(--pan);border:1px solid var(--line);border-radius:14px;color:var(--tx);margin:0 0 8px;text-align:left;font-size:16px}
+.riga-v span{color:var(--mu);font-size:14px;display:flex;align-items:center;gap:8px}
+.riga-v .pallino{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ac)}
+.versione{color:var(--mu);font-size:13px;text-align:center;margin:16px 0}
+.prova{background:#2e2610;border:1px solid var(--ye);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.prova b{color:var(--ye);display:block}
 .info{font-size:14px;color:var(--mu);margin:4px 0 12px}
 .pills{display:flex;gap:8px;flex-wrap:wrap;padding:2px 0 12px}
-.pills button{border-radius:99px;background:var(--pill);border-color:var(--pill);padding:8px 16px;white-space:nowrap;min-height:44px}
+.pills button{border-radius:99px;background:var(--pill);border-color:var(--pill);padding:8px 16px;white-space:nowrap}
 .pills button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--on-ac);font-weight:700}
-.cg{color:var(--mu);font-size:.85em;text-transform:uppercase;letter-spacing:.06em;margin:4px 0 8px}
-.brano{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.cg{color:var(--mu);font-size:14px;margin:4px 0 8px}
+.brano{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .brano:first-of-type{border-top:0}
 .brano .n{width:1.6em;color:var(--mu);font-variant-numeric:tabular-nums;text-align:right;flex:none}
 .brano .t{flex:1;min-width:0}
 .brano .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brano .t span{display:block;color:var(--mu);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.brano .t i{display:block;color:var(--mu);font-size:12px;font-style:normal}
+.brano .t i{display:block;color:var(--mu);font-size:13px;font-style:normal}
 .brano .d{color:var(--mu);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
-.brano a.btn{min-height:44px;min-width:48px;padding:6px 10px;font-size:14px;flex:none}
-.brano .t i.why{white-space:normal;font-size:13px;line-height:1.35;margin-top:2px}
-.brano .t em.tg,.tg{display:inline-block;font-style:normal;border-radius:99px;padding:0 8px;margin-right:6px;font-size:12px;font-weight:700;color:#0b0e13;background:var(--mu)}
+.brano a.btn{min-width:56px;padding:6px 10px;font-size:14px;flex:none}
+.brano .t i.why{white-space:normal;line-height:1.35;margin-top:2px}
+.brano .t em.tg,.tg{display:inline-block;font-style:normal;border-radius:99px;padding:0 8px;margin-right:6px;font-size:13px;font-weight:700;color:#0b0e13;background:var(--mu)}
 .brano .t em.tg.noto{background:var(--ok)}.brano .t em.tg.scoperta{background:var(--ye)}.brano .t em.tg.genere{background:var(--ko);color:#fff}
-.allarme{background:#2a1214;border:1px solid var(--ko);border-radius:14px;padding:12px 16px;margin-bottom:10px}
-.allarme h2{margin:0 0 .4em;font-size:1.05em;color:var(--ko)}
+.allarme{background:#2a1214;border:1px solid var(--ko);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.allarme h2{margin:0 0 6px;font-size:16px;color:var(--ko)}
 .allarme ul{margin:.3em 0;padding-left:1.2em}
+.avviso{background:var(--ac-bg);border:1px solid var(--ac);border-radius:14px;padding:10px 14px;margin-bottom:12px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.avviso.rosso{background:#2a1214;border-color:var(--ko)}
+.avviso button{flex:none}
 .gusto .fonte{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
 .gusto .fonte b{flex:none;font-weight:600;min-width:9.5em}
 .chip{border-radius:99px;padding:2px 10px;font-size:13px;background:var(--pill)}
 .chip.ok{border:1px solid var(--ok)}.chip.ko{border:1px solid var(--ko);color:var(--ko)}.chip.vu{border:1px solid var(--ye);color:var(--ye)}
 .gusto ol{margin:.3em 0;padding-left:1.6em}.gusto li{margin:.15em 0}
 .vv{display:flex;gap:8px;margin-top:6px}
-.vv button{min-height:44px;min-width:56px;padding:4px 12px;border-radius:99px;background:var(--pill);border-color:var(--pill)}
+.vv button{min-width:56px;padding:4px 12px;border-radius:99px;background:var(--pill);border-color:var(--pill)}
 .vv button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac)}
 .azioni{display:grid;gap:8px;margin:10px 0}
 .err{color:var(--ko)}
 .okc{color:var(--ok)}
 .setup{display:grid;gap:12px}
-.setup input{font:inherit;color:var(--tx);background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:12px;width:100%;min-height:48px}
+.setup input,.campo{font:inherit;color:var(--tx);background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;min-height:52px}
 .setup code{display:block;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:10px;word-break:break-all;font-size:14px}
 .setup ol{margin:0;padding-left:1.3em}
 .setup li{margin:.3em 0}
+.passo{color:var(--ac);font-weight:700;font-size:14px}
 .riga{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.piede{font-size:14px;color:var(--mu)}
-.piede>p{margin:0 0 10px}
-details.and,details.leggi{border-top:1px solid var(--line);padding:6px 0}
+details.and,details.aiuto{border-top:1px solid var(--line);padding:4px 0}
 details.and:first-of-type{border-top:0}
-details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
-details.leggi{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:4px 16px 12px;margin-bottom:10px}
-textarea,.campo{font:inherit;color:var(--tx);background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;min-height:48px}
-textarea{resize:vertical}
-textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.rapidi .pills{padding-bottom:8px}
-.capito{background:var(--pan2);border:1px solid var(--ac);border-radius:10px;padding:10px;margin-top:10px}
+details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"\203A";margin-left:auto;color:var(--mu);font-size:1.4em}
+details[open] summary::after{transform:rotate(90deg)}
+textarea{font:inherit;color:var(--tx);background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:52px;resize:vertical}
+.capito{background:var(--pan2);border:1px solid var(--ac);border-radius:12px;padding:10px;margin-top:10px}
 .capito label{display:block;font-weight:700;margin-bottom:6px}
 .modelli{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.modelli span{display:inline-flex}
-.modelli button{min-height:44px;padding:6px 12px}
-.velo{position:fixed;inset:0;background:var(--velo);z-index:50;display:flex;align-items:center;justify-content:center}
-.velo[hidden]{display:none}
-.velo .card{max-width:34em;margin:1em;max-height:88vh;display:flex;flex-direction:column;box-shadow:var(--sh-pop)}
-.velo ul{overflow-y:auto;flex:1 1 auto;min-height:0;margin:8px 0;padding-left:1.2em}
-.velo li{margin:.5em 0;font-size:1.1em}
+.modelli span{display:inline-flex;gap:4px}
+.modelli button{padding:6px 12px;min-width:48px}
+.vela{position:fixed;inset:0;background:var(--velo);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.vela[hidden]{display:none}
+.fg{width:100%;max-width:390px;background:var(--pan);border-radius:20px 20px 0 0;padding:24px 16px calc(16px + env(safe-area-inset-bottom));text-align:center}
+.fg .ico{font-size:56px}
+.fg h2{font-size:24px;margin:8px 0}
+.fg p{color:var(--mu);margin:0 0 20px}
+.punti{display:flex;gap:8px;justify-content:center;margin:0 0 16px}
+.punti i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.punti i.on{background:var(--ac)}
+.fg button:not(.pri){margin-top:8px;width:100%}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:366px;background:#12391f;border:1px solid #1f6b3b;color:#8be0a8;border-radius:12px;padding:6px 6px 6px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:8}
+#toast[hidden]{display:none}
+#toast button{background:transparent;border:0;color:var(--tx);font-weight:700;padding:0 10px;flex:none}
+#toast button[hidden]{display:none}
+.scorciatoie{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.scorciatoie a.btn{border-radius:99px;background:var(--pill);border-color:var(--pill);font-size:14px}
+a.riga-v.btn{justify-content:space-between}
+.lista-nov{padding-left:1.2em;margin:0}
+.lista-nov li{margin:.5em 0}
 </style>
 </head>
 <body>
-<header class="top">
-  <img src="icon-192.png" alt="">
-  <h1>Sintonia <span class="v" id="ver"></span></h1>
-  <nav id="menu-pc" aria-label="Menu"></nav>
-</header>
-<div class="wrap">
-<div id="avv" aria-live="polite"></div>
-<div id="allarme"></div>
-<section id="v-crea">
-  <div id="rapide"></div>
-  <div id="descr"></div>
-  <details class="det" id="altre"><summary>Mood e contesto</summary><div id="form"></div></details>
-  <div id="app"></div>
-</section>
-<section id="v-playlist" hidden></section>
-<section id="v-gusto" hidden></section>
-<section id="v-opz" hidden>
-  <div id="chiave"></div>
-  <div id="piede" class="piede"></div>
-  <div id="info"></div>
-  <button id="rivedi">Novità</button>
-</section>
+<div id="guscio">
+  <header id="testa"><button class="ind" id="indietro" aria-label="Indietro" hidden>&#8592;</button><h1 id="titolo">Sintonia</h1><button class="ind" id="aiuto" aria-label="Come funziona">?</button></header>
+  <main>
+    <div id="avv" aria-live="polite"></div>
+    <section id="v-home">
+      <div id="home-avviso"></div>
+      <div class="grande">Come ti senti?</div>
+      <div class="tessere" id="umori" role="group" aria-label="Come ti senti"></div>
+      <p class="sub" id="dett-riga"></p>
+      <button class="pri" id="crea-btn">Crea playlist</button>
+      <div class="due"><button data-go="descrivi">Descrivi a parole</button><button data-go="dettagli">Cambia dettagli</button></div>
+      <div id="home-ultime"></div>
+      <div id="home-gusto"></div>
+    </section>
+    <section id="v-descrivi" hidden><div id="descr"></div></section>
+    <section id="v-dettagli" hidden><div id="form"></div></section>
+    <section id="v-lista" hidden><div id="app"></div></section>
+    <section id="v-playlist" hidden></section>
+    <section id="v-vecchie" hidden></section>
+    <section id="v-gusto" hidden><div id="allarme"></div><div id="gusto-box"></div><button class="riga-v" data-go="info">Cosa legge Sintonia<span>&#8250;</span></button></section>
+    <section id="v-altro" hidden>
+      <div id="altro-righe"></div>
+      <p class="versione" id="ver"></p>
+    </section>
+    <section id="v-collega" hidden></section>
+    <section id="v-gemini" hidden><div id="chiave"></div></section>
+    <section id="v-info" hidden><div id="info"></div></section>
+    <section id="v-dati" hidden><div id="piede"></div></section>
+    <section id="v-novita" hidden><div class="card">
+      <h2>Cosa cambia nella versione <span id="novv"></span></h2>
+      <ul class="lista-nov">
+        <li>Nuova Home: scegli come ti senti e tocca «Crea playlist».</li>
+        <li>«Descrivi a parole» e «Cambia dettagli» sono sotto il bottone.</li>
+        <li>Natale, le 6 playlist automatiche e quelle che crei sono nella voce «Playlist».</li>
+        <li>Le vecchie playlist da togliere: «Playlist», poi «Vecchie playlist».</li>
+        <li>Spotify, chiave Gemini, memoria e «Cosa legge» sono sotto «Altro».</li>
+        <li>Dopo ogni salvataggio hai 5 secondi per toccare «Annulla».</li>
+        <li>Playlist «Natale»: si aggiorna da sola fino al 6 gennaio.</li>
+      </ul>
+    </div></section>
+  </main>
+  <nav class="barra" id="menu-tel" aria-label="Sezioni"></nav>
 </div>
-<nav class="barra" id="menu-tel" aria-label="Menu"></nav>
-<div class="velo" id="nov" hidden><div class="card">
-  <h2>Novità <span class="mu" id="novv"></span></h2>
-  <ul>
-    <li>Nuova playlist «Natale»: brani di Natale italiani e internazionali, classici e nuovi, con ogni tanto un brano non natalizio nel tuo gusto.</li>
-    <li>Si aggiorna da sola ogni pochi giorni, cambiando solo qualche brano per volta, fino al 6 gennaio. Dopo il 6 gennaio smette di aggiornarsi e la lasci com’è.</li>
-    <li>Nella voce «Playlist» vedi la scheda Natale e con un tocco scegli quanti brani non natalizi vuoi (da nessuno a tanti).</li>
-  </ul>
-  <button class="pri" id="novok">Ok, ho capito</button>
+<div class="vela" id="tutorial" hidden><div class="fg" role="dialog" aria-label="Come funziona">
+  <div class="ico" id="t-ico"></div><h2 id="t-tit"></h2><p id="t-txt"></p>
+  <div class="punti" id="t-punti"></div>
+  <button class="pri" id="t-avanti">Avanti</button><button id="t-salta">Salta</button>
 </div></div>
-
+<div id="toast" role="status" hidden><span id="toast-t"></span><button id="toast-annulla" hidden>Annulla</button></div>
+<script src="uso.js"></script>
 <script>
 'use strict';
-const VERSIONE='2.9.0';
+const VERSIONE='3.0.0';
 // Permessi: leggere gli ascolti (piu' ascoltati, recenti, brani salvati), leggere l'elenco delle tue playlist
 // (per riconoscere quelle di Sintonia) e creare/modificare playlist PRIVATE.
 // Per "smettere di seguire" le vecchie playlist (solo dopo il tuo tocco su «Togli queste N playlist») Spotify vuole
@@ -174,28 +200,52 @@ const P='sintonia_';
 const LS={cid:P+'client_id',tok:P+'token',ver:P+'verifier',sta:P+'state',nov:P+'novita',ris:P+'risolti',
   prof:P+'profilo',scelte:P+'scelte',storico:P+'storico',lista:P+'lista',mie:P+'playlist_mie',
   gem:P+'gemini_chiave',arch:P+'archivio',fb:P+'giudizi',info:P+'info_vista',tolte:P+'tolte',
-  gpausa:P+'gemini_pausa',descr:P+'descrizione',modelli:P+'modelli',descFisse:P+'descrizioni_fisse'};
+  gpausa:P+'gemini_pausa',descr:P+'descrizione',modelli:P+'modelli',descFisse:P+'descrizioni_fisse',tut:P+'tutorial_visto'};
 const $=id=>document.getElementById(id);
-$('ver').textContent='v'+VERSIONE;
+$('ver').textContent='Sintonia '+VERSIONE;
 // Indirizzo di ritorno: deve coincidere ESATTAMENTE con quello scritto su Spotify (barra finale compresa).
 // Sul sito pubblicato e' fisso; altrove (prove sul PC) e' la cartella della pagina.
 const RITORNO_PUBBLICO='https://andreaguiotto02-8.github.io/spotify-mood/';
 const RITORNO=location.origin===new URL(RITORNO_PUBBLICO).origin?RITORNO_PUBBLICO:location.origin+location.pathname.replace(/[^/]*$/,'');
 
-// ---------- menu: stesse 4 voci in alto (PC) e in basso (telefono) ----------
-const VOCI=[['crea','Crea','<path d="M12 5v14M5 12h14"/>'],
+// ---------- schermate (modello comune): barra in basso con 4 voci, il resto sono schermate con «Indietro» ----------
+const VOCI=[['home','Home','<path d="M3 11l9-8 9 8v10H3z"/>'],
  ['playlist','Playlist','<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'],
  ['gusto','Gusto','<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>'],
- ['opz','Opzioni','<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>']];
-let PAGINA='crea';
+ ['altro','Altro','<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>']];
+// Schermata -> [titolo, voce della barra da cui si arriva (null = e' una voce della barra)]
+const SCHERMATE={home:['Sintonia',null],playlist:['Le tue playlist',null],gusto:['Il tuo gusto',null],altro:['Altro',null],
+ descrivi:['Descrivi a parole','home'],dettagli:['Dettagli','home'],lista:['La tua playlist','home'],vecchie:['Vecchie playlist','playlist'],
+ collega:['Collega Spotify','altro'],gemini:['Chiave Gemini','altro'],info:['Cosa legge Sintonia','altro'],dati:['Memoria e dati','altro'],novita:['Novità','altro']};
+let PAGINA='home';
 function vai(id){
-  PAGINA=id;VOCI.forEach(v=>{$('v-'+v[0]).hidden=v[0]!==id});
-  document.querySelectorAll('button[data-vai]').forEach(b=>{if(b.getAttribute('data-vai')===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(!SCHERMATE[id])id='home';
+  PAGINA=id;const s=SCHERMATE[id],voce=s[1]||id;
+  Object.keys(SCHERMATE).forEach(k=>{$('v-'+k).hidden=k!==id});
+  $('titolo').textContent=s[0];$('indietro').hidden=!s[1];
+  document.querySelectorAll('#menu-tel button[data-vai]').forEach(b=>{if(b.getAttribute('data-vai')===voce)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(id==='novita'){salva(LS.nov,VERSIONE);pallino();}
+  try{Uso.schermata(id)}catch(e){}
   scrollTo(0,0);
 }
-$('menu-pc').innerHTML=VOCI.map(v=>'<button data-vai="'+v[0]+'">'+v[1]+'</button>').join('');
-$('menu-tel').innerHTML=VOCI.map(v=>'<button data-vai="'+v[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+v[2]+'</svg>'+v[1]+'</button>').join('');
-document.querySelectorAll('button[data-vai]').forEach(b=>b.onclick=()=>{avviso('');vai(b.getAttribute('data-vai'))});
+function barra(){
+  $('menu-tel').innerHTML=VOCI.map(v=>'<button data-vai="'+v[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+v[2]+'</svg>'+v[1]+(v[0]==='altro'?'<i class="pallino" id="pal" hidden></i>':'')+'</button>').join('');
+}
+barra();
+// Un solo gestore per voci della barra (data-vai) e schermate (data-go).
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-vai],[data-go]');if(!b)return;
+  const dove=b.getAttribute('data-vai')||b.getAttribute('data-go');
+  if(dove==='come'){tutorial(0);return}
+  avviso('');vai(dove);
+});
+$('indietro').onclick=()=>{avviso('');vai(SCHERMATE[PAGINA][1]||'home')};
+// Misura d'uso (solo nomi di schermate e tasti, mai contenuti): nome del tasto = il suo id o la schermata che apre.
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button,a.btn');if(!b)return;
+  const n=b.id||b.getAttribute('data-go')||b.getAttribute('data-vai')||b.getAttribute('data-az')||(b.hasAttribute('data-nq')?'quota-natale':'')||(b.classList.contains('voto')?'voto':'');
+  if(n)try{Uso.tasto(n)}catch(err){}
+},true);
 vai(PAGINA);
 
 // ---------- scelte del modulo ----------
@@ -253,10 +303,35 @@ function durata(ms){ms=+ms||0;const s=Math.round(ms/1000);return Math.floor(s/60
 function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)|\[.*?\]| - .*$/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 function mescola(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function titoloDi(lista,id){const x=lista.find(v=>v.id===id);return x?x.titolo:id}
-function avviso(testo,tipo){$('avv').innerHTML=testo?'<div class="card '+(tipo||'')+'">'+esc(testo)+'</div>':''}
+// Avvisi: un solo avviso alla volta. Le conferme sono una riga in basso (toast); gli errori una scheda in cima alla schermata.
+function avviso(testo,tipo){
+  if(testo&&tipo==='okc'){$('avv').innerHTML='';toast(testo);return}
+  $('avv').innerHTML=testo?'<div class="card '+(tipo||'')+'">'+esc(testo)+'</div>':'';
+}
+// Conferma di una riga con «Annulla» per 5 secondi.
+let ATTESA_ANNULLA=5000,TOAST_T=null,TOAST_ANN=null;
+function toast(testo,annulla){
+  $('toast-t').textContent=testo;$('toast').hidden=false;TOAST_ANN=annulla||null;$('toast-annulla').hidden=!annulla;
+  clearTimeout(TOAST_T);TOAST_T=setTimeout(()=>{$('toast').hidden=true;TOAST_ANN=null},5000);
+}
+function nascondiToast(){clearTimeout(TOAST_T);$('toast').hidden=true;TOAST_ANN=null}
+$('toast-annulla').onclick=()=>{const f=TOAST_ANN;nascondiToast();if(f)f()};
+// Salvataggio sul telefono: si fa subito, «Annulla» rimette com'era (chiavi della memoria indicate).
+function conAnnulla(testo,chiavi,poi){
+  const prima={};chiavi.forEach(k=>{prima[k]=leggi(k)});
+  toast(testo,()=>{chiavi.forEach(k=>{if(prima[k]===null)cancella(k);else salva(k,prima[k])});if(poi)poi();toast('Annullato: è tutto com\'era.')});
+}
+// Scrittura su Spotify: parte dopo 5 secondi; con «Annulla» non si scrive niente.
+function dopoAttesa(testo,azione,annullata){
+  let via=false;
+  const t=setTimeout(()=>{if(via)return;via=true;if(TOAST_ANN===ann)nascondiToast();azione()},ATTESA_ANNULLA);
+  const ann=()=>{if(via)return;via=true;clearTimeout(t);if(annullata)annullata();toast('Annullato: su Spotify non ho cambiato niente.')};
+  toast(testo,ann);
+}
 class Errore extends Error{constructor(m,tipo,stato){super(m);this.tipo=tipo;this.stato=stato||0}}
 // Messaggio da mostrare: i nostri sono gia' in italiano semplice; gli imprevisti diventano una frase che dice cosa fare.
 function testoErrore(e){
+  try{Uso.errore((e&&e.tipo)||'imprevisto')}catch(x){}
   if(e instanceof Errore)return (e.tipo==='rete'&&!navigator.onLine)?'Sei senza internet: riprova quando hai connessione.':e.message;
   return 'Qualcosa non è andato. Chiudi Sintonia, riaprila e riprova.';
 }
@@ -294,7 +369,7 @@ function puoTogliere(){return SERVE_PER_TOGLIERE.every(haPermesso)}
 
 async function accedi(){
   const cid=clientId();
-  if(!cid){scollega(false);avviso('Prima incolla il Client ID qui sotto, poi premi "Accedi con Spotify".','err');mostra();return;}
+  if(!cid){scollega(false);PASSO=2;mostra();vai('collega');avviso('Prima incolla il codice della tua app, poi tocca «Accedi con Spotify».','err');return;}
   try{
     const ver=casuale(64),st=casuale(16);
     salva(LS.ver,ver);salva(LS.sta,st);
@@ -337,7 +412,7 @@ async function ritornoDaSpotify(){
     cancella(LS.tok);
     await chiediToken({grant_type:'authorization_code',code,redirect_uri:RITORNO,client_id:clientId(),code_verifier:ver});
     cancella(LS.prof);
-    avviso('Spotify collegato. Scegli mood e contesto e premi "Prepara la lista".','okc');
+    avviso('Spotify collegato. Scegli come ti senti e tocca «Crea playlist».','okc');
   }catch(e){avviso('Accesso non riuscito. '+e.message,'err');}
 }
 
@@ -910,7 +985,7 @@ let SCELTE=Object.assign({},PREDEFINITE,leggiJ(LS.scelte)||{});
 if(!MOODS.find(x=>x.id===SCELTE.mood))SCELTE.mood=PREDEFINITE.mood;
 if(!CONTESTI.find(x=>x.id===SCELTE.contesto))SCELTE.contesto=PREDEFINITE.contesto;
 if(!NUMERI.includes(+SCELTE.numero))SCELTE.numero=PREDEFINITE.numero;
-let OCCUPATO=false,MOSTRA_CHIAVE=false;
+let OCCUPATO=false;
 
 function gruppo(nome,campo,voci){
   return '<div class="cg">'+esc(nome)+'</div><div class="pills" role="group" aria-label="'+esc(nome)+'">'+
@@ -918,19 +993,68 @@ function gruppo(nome,campo,voci){
 }
 function mostraForm(){
   $('form').innerHTML='<div class="card">'
-    +gruppo('Mood','mood',MOODS)
-    +gruppo('Contesto','contesto',CONTESTI)
+    +gruppo('Come ti senti','mood',MOODS)
+    +gruppo('Per fare cosa','contesto',CONTESTI)
     +gruppo('Solo strumentale','strum',[{id:true,titolo:'Sì'},{id:false,titolo:'No'}])
-    +gruppo('Numero di brani','numero',NUMERI.map(n=>({id:n,titolo:String(n)})))
-    +'<button class="pri" id="prep" style="width:100%">Prepara la lista</button></div>';
-  document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{
+    +gruppo('Quanti brani','numero',NUMERI.map(n=>({id:n,titolo:String(n)})))
+    +'</div><button class="pri" id="prep">Crea playlist</button>';
+  $('form').querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{
     const c=b.getAttribute('data-c'),v=b.getAttribute('data-v');
     SCELTE[c]=c==='strum'?v==='true':c==='numero'?+v:v;
     if(c==='contesto'&&v==='studio')SCELTE.strum=true;
-    salva(LS.scelte,JSON.stringify(SCELTE));if(collegato())mostraForm();else mostra();
+    salva(LS.scelte,JSON.stringify(SCELTE));mostraForm();mostraHome();
   });
-  $('prep').onclick=()=>{avviso('');prepara();};
+  $('prep').onclick=creaDaHome;
   if(OCCUPATO)$('prep').disabled=true;
+}
+// ---------- Home: «Come ti senti?», 4 umori grandi e un solo bottone arancione ----------
+const UMORI=[['calmo','🌙'],['concentrato','🎯'],['energico','⚡'],['allegro','☀️']];
+function rigaDettagli(s){return titoloDi(MOODS,s.mood)+' · '+titoloDi(CONTESTI,s.contesto)+(s.strum?' · strumentale':'')+' · '+s.numero+' brani'}
+function mostraHome(){
+  $('umori').innerHTML=UMORI.map(([id,ico])=>'<button class="tessera" data-umore="'+id+'" aria-pressed="'+(SCELTE.mood===id)+'"><b aria-hidden="true">'+ico+'</b>'+esc(titoloDi(MOODS,id))+'</button>').join('');
+  $('umori').querySelectorAll('button[data-umore]').forEach(b=>b.onclick=()=>{
+    SCELTE.mood=b.getAttribute('data-umore');salva(LS.scelte,JSON.stringify(SCELTE));mostraHome();mostraForm();
+  });
+  $('dett-riga').textContent=rigaDettagli(SCELTE);
+  $('crea-btn').disabled=OCCUPATO;
+}
+// Il bottone arancione: senza Spotify mostra un esempio e porta al collegamento; con Spotify prepara la lista.
+function creaDaHome(){
+  avviso('');
+  if(!collegato()){
+    const s=SCELTE,br=ESEMPIO[s.mood]||[];
+    $('app').innerHTML='<div class="prova"><b>Esempio</b>Spotify non è collegato: questi brani non sono scelti sui tuoi gusti.</div>'
+      +elenco(br,s,false)+'<button class="pri" data-go="collega">Collega Spotify</button>';
+    vai('lista');return;
+  }
+  try{Uso.inizia('crea')}catch(e){}
+  prepara();
+}
+$('crea-btn').onclick=creaDaHome;
+// Ultime playlist in Home: lista pronta da salvare, playlist create, scorciatoie alle playlist automatiche.
+function homeUltime(){
+  if(!collegato())return '';
+  const l=leggiJ(LS.lista),mie=(leggiJ(LS.mie)||[]).filter(x=>x&&x.id).slice(0,3);
+  let h='<h2 class="cg">Ultime playlist</h2>';
+  if(l&&l.brani)h+='<button class="riga-v" id="riprendi">Lista pronta da salvare<span>Rivedi &#8250;</span></button>';
+  h+=mie.map(x=>'<a class="riga-v btn" href="https://open.spotify.com/playlist/'+esc(x.id)+'" target="_blank" rel="noopener">'+esc(String(x.nome||'').replace(/^Sintonia · /,''))+'<span>'+esc(new Date(x.quando).toLocaleDateString('it-IT',{day:'numeric',month:'short'}))+' · Apri</span></a>').join('');
+  const r=rapideHtml();
+  if(!mie.length&&!(l&&l.brani)&&!r)h+='<div class="card vuoto"><p>Nessuna playlist ancora. Scegli come ti senti e creala qui.</p><button id="prima-pl">Crea la prima playlist</button></div>';
+  return h+r;
+}
+function homeGusto(){
+  const p=leggiJ(LS.prof);
+  if(!collegato()||!p||p.v!==5||!p.artisti||!p.artisti.length)return '';
+  return '<button class="riga-v" data-vai="gusto">Il tuo gusto: '+esc(p.artisti.slice(0,3).map(a=>a.nome).join(', '))+'<span>&#8250;</span></button>';
+}
+// Un solo avviso in Home, il piu' importante.
+function homeAvviso(){
+  if(!collegato())return '<div class="avviso"><span>Collega Spotify per avere playlist sui tuoi gusti.</span><button data-go="collega">Collega</button></div>';
+  const p=leggiJ(LS.prof);
+  if(LETT_ERR||lettureRotte(p).length)return '<div class="avviso rosso"><span>Una lettura dei tuoi ascolti non funziona.</span><button data-vai="gusto">Vedi cosa fare</button></div>';
+  if(!puoCreare()||!p3ok())return '<div class="avviso"><span>Serve un permesso in più su Spotify.</span><button data-az="ricollega">Ricollega</button></div>';
+  if(!chiaveGemini())return '<div class="avviso"><span>Manca la chiave Gemini: scelte meno precise.</span><button data-gem>Collega</button></div>';
+  return '';
 }
 function nomePlaylist(s){if(s.d)return PREFISSO+' · '+s.d.titolo;return PREFISSO+' · '+titoloDi(MOODS,s.mood)+' · '+titoloDi(CONTESTI,s.contesto)+(s.strum?' · strumentale':'')}
 // Tasti "mi piace / non mi piace" di un brano.
@@ -964,52 +1088,79 @@ document.addEventListener('click',e=>{
   const nuovo=dai({titolo:t,artisti:[a],id},v);
   document.querySelectorAll('button.voto').forEach(x=>{if(x.getAttribute('data-t')===t&&x.getAttribute('data-a')===a)x.setAttribute('aria-pressed',String(nuovo===+x.getAttribute('data-v')))});
 });
+// ---------- Collega Spotify: un passaggio alla volta; i dati tecnici stanno dietro «Mi serve aiuto» ----------
+let PASSO=0; // 0 = scegli da solo (1 se manca il codice, 3 se c'e' gia')
 function collegaCard(){
   const cid=leggi(LS.cid)||'';
-  return '<div class="card setup"><h2>Collega il tuo Spotify</h2>'
-   +'<div>Incolla il "Client ID" della tua app su Spotify for Developers (resta solo su questo telefono), poi premi "Accedi con Spotify".</div>'
-   +'<input id="cid" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client ID (32 lettere e numeri)" value="'+esc(cid)+'">'
-   +'<div id="cide" class="err" hidden>Questo non sembra un Client ID: è fatto di 32 lettere (dalla a alla f) e numeri. Su Spotify for Developers apri la tua app, poi Settings, copia la voce "Client ID" e incollala qui.</div>'
-   +'<button class="pri" id="acc">Accedi con Spotify</button>'
-   +'<div class="mu">Indirizzo di ritorno: su Spotify for Developers, nella tua app, alla voce "Redirect URIs" deve esserci esattamente questo (con la barra finale):</div><code id="rit">'+esc(RITORNO)+'</code>'
-   +'<div class="riga"><button id="cop">Copia indirizzo</button></div>'
-   +'<div class="mu"><b>Se Spotify mostra una pagina di errore in inglese:</b><br>'
-   +'• "Invalid redirect URI": l\'indirizzo qui sopra non è scritto uguale su Spotify. Copialo con il tasto e incollalo al posto di quello vecchio, poi premi "Save".<br>'
-   +'• "Invalid client" o "INVALID_CLIENT": il Client ID non è giusto. Ricopialo (non il "Client secret").<br>'
-   +'Poi torna qui e premi di nuovo "Accedi con Spotify".</div>'
-   +'<div class="mu">Sintonia legge i tuoi ascolti e può creare playlist private sue (nome che inizia con "Sintonia"). Le tue altre playlist non le tocca mai.</div></div>';
+  if(collegato()){
+    const p=leggiJ(LS.prof);
+    return '<div class="card vuoto"><div class="ico" aria-hidden="true">✅</div><h2>Spotify è collegato</h2><p>'+(p&&p.nome?'Come '+esc(p.nome)+'. ':'')+'Sintonia crea solo playlist private sue.</p>'
+      +'<button data-az="ricollega">Ricollega Spotify</button></div>'+aiutoCollega();
+  }
+  const passo=PASSO||(clientId()?3:1);
+  const vis=n=>n===passo?'':' hidden';
+  return '<div class="card setup" id="passo1"'+vis(1)+'><div class="passo">Passo 1 di 3</div><h2>Apri la pagina di Spotify per le app</h2>'
+     +'<div>Entra con il tuo account Spotify e apri la tua app «Sintonia».</div>'
+     +'<a class="btn" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Apri la pagina di Spotify</a>'
+     +'<button class="pri" id="p1-avanti">Avanti</button></div>'
+   +'<div class="card setup" id="passo2"'+vis(2)+'><div class="passo">Passo 2 di 3</div><h2><label for="cid">Incolla il codice della tua app</label></h2>'
+     +'<input id="cid" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 lettere e numeri" value="'+esc(cid)+'">'
+     +'<div id="cide" class="err" hidden>Questo non sembra il codice giusto: sono 32 lettere e numeri.</div>'
+     +'<button class="pri" id="p2-avanti">Avanti</button>'
+     +'<details class="aiuto"><summary>Mi serve aiuto</summary><div class="mu">Nella tua app «Sintonia» apri «Settings» e copia la voce «Client ID» (non il «Client secret»). Resta solo su questo telefono.</div></details>'
+     +'<button class="lnk" data-passo="1">Torna al passo 1</button></div>'
+   +'<div class="card setup" id="passo3"'+vis(3)+'><div class="passo">Passo 3 di 3</div><h2>Accedi con Spotify</h2>'
+     +'<div>Spotify ti chiede il permesso: tocca «Accetta».</div>'
+     +'<button class="pri" id="acc">Accedi con Spotify</button>'
+     +'<button class="lnk" data-passo="2">Cambia il codice dell\'app</button></div>'
+   +aiutoCollega();
+}
+function aiutoCollega(){
+  return '<details class="aiuto card" id="aiuto-collega"><summary>Mi serve aiuto</summary><div class="setup">'
+   +'<div class="mu">Su Spotify, nella tua app, alla voce «Redirect URIs» deve esserci esattamente questo indirizzo:</div><code id="rit">'+esc(RITORNO)+'</code>'
+   +'<button id="cop">Copia l\'indirizzo</button>'
+   +'<div class="mu">Errore «Invalid redirect URI»: incolla l\'indirizzo qui sopra su Spotify e tocca «Save».</div>'
+   +'<div class="mu">Errore «Invalid client»: il codice non è giusto, ricopialo dal passo 2.</div>'
+   +'<div class="mu">Spotify ti blocca: in «User Management» deve esserci la tua email; serve Spotify Premium.</div>'
+   +'<div class="mu">Sintonia legge i tuoi ascolti e crea solo playlist private che iniziano con «Sintonia».</div></div></details>';
 }
 function legaCollega(){
-  $('acc').onclick=()=>{const v=pulisciClientId($('cid').value);if(!v){$('cide').hidden=false;return;}$('cid').value=v;salva(LS.cid,v);avviso('');accedi();};
-  $('cop').onclick=async()=>{try{await navigator.clipboard.writeText(RITORNO);$('cop').textContent='Copiato';}catch(e){$('cop').textContent='Tieni premuto sul testo per copiarlo';}};
+  const vaiPasso=n=>{PASSO=n;$('v-collega').innerHTML=collegaCard();legaCollega();avviso('')};
+  document.querySelectorAll('#v-collega button[data-passo]').forEach(b=>b.onclick=()=>vaiPasso(+b.getAttribute('data-passo')));
+  if($('p1-avanti'))$('p1-avanti').onclick=()=>vaiPasso(2);
+  if($('p2-avanti'))$('p2-avanti').onclick=()=>{const v=pulisciClientId($('cid').value);if(!v){$('cide').hidden=false;return;}salva(LS.cid,v);vaiPasso(3);};
+  if($('acc'))$('acc').onclick=()=>{const v=pulisciClientId($('cid')?$('cid').value:'')||clientId();if(!v){vaiPasso(2);$('cide').hidden=false;return;}salva(LS.cid,v);avviso('');accedi();};
+  if($('cop'))$('cop').onclick=async()=>{try{await navigator.clipboard.writeText(RITORNO);$('cop').textContent='Copiato';}catch(e){$('cop').textContent='Tieni premuto sull\'indirizzo per copiarlo';}};
 }
 
-// Schede brevi: cosa legge Sintonia dei tuoi ascolti.
+// Schede brevi: cosa legge Sintonia dei tuoi ascolti (schermata sotto Altro e Gusto).
 function infoCard(){
-  return '<details class="leggi" id="leggi"><summary>Cosa legge Sintonia dei tuoi ascolti</summary>'
-   +'<div class="card mini"><h2>Cosa legge</h2><p>I brani e gli artisti che ascolti di più (ultime settimane, mesi e da sempre), gli ultimi 50 brani ascoltati, i brani nei Preferiti e l\'elenco delle tue playlist (solo per mostrartelo e, se tocchi il tasto, togliere le vecchie).</p></div>'
-   +'<div class="card mini"><h2>Dove restano</h2><p>In un archivio privato dentro questo telefono. Non vengono mai pubblicati. A Gemini arrivano solo titoli e nomi di artisti: mai il tuo nome, la tua email o i codici di accesso.</p></div>'
-   +'<div class="card mini"><h2>Come impara (senza che tu faccia niente)</h2><p>Non devi dare voti. Sintonia capisce da sola dai segnali che già dai: i brani che <b>salti</b> (li ascolti poco rispetto alla durata), quelli che ascolti <b>fino in fondo</b>, quelli che <b>riascolti</b>, quelli che aggiungi ai <b>Preferiti</b> (il cuore di Spotify) e quelli che <b>togli</b> da una playlist. I brani saltati più volte escono dalle playlist; i Preferiti restano.</p></div>'
-   +'<div class="card mini"><h2>Quando guarda</h2><p>Spotify non dice i salti e mostra solo gli ultimi 50 brani ascoltati: per questo il PC Lenovo legge i tuoi ascolti ogni ora e stima i salti dal tempo ascoltato contro la durata del brano (è una stima: un salto prima dei 30 secondi Spotify non lo registra). Anche quando apri Sintonia sul telefono guarda gli ultimi ascolti. I tasti 👍 / 👎 sono solo un extra facoltativo: non servono mai e non ti vengono mai richiesti.</p></div>'
-   +'<div class="card mini"><h2>Cosa non fa</h2><p>Non modifica i brani delle tue altre playlist: crea e cambia solo quelle che iniziano con "Sintonia". Le vecchie le toglie dalla libreria solo se tocchi tu «Togli queste playlist», dopo aver visto l\'elenco.</p></div>'
-   +'</details>';
+  return '<div id="leggi">'
+   +'<div class="card mini"><h2>Cosa legge</h2><p>Artisti e brani che ascolti di più, gli ultimi 50 ascolti, i Preferiti e l\'elenco delle tue playlist.</p></div>'
+   +'<div class="card mini"><h2>Dove restano</h2><p>Solo in questo telefono. A Gemini vanno solo titoli e artisti, mai nome o email.</p></div>'
+   +'<div class="card mini"><h2>Come impara da sola</h2><p>Dai brani che salti, ascolti fino in fondo, metti nei Preferiti o togli da una playlist.</p></div>'
+   +'<div class="card mini"><h2>Quando guarda</h2><p>Il PC Lenovo legge i tuoi ascolti ogni ora; il telefono quando apri Sintonia.</p></div>'
+   +'<div class="card mini"><h2>I tasti 👍 / 👎</h2><p>Sono un extra facoltativo: non servono e non ti vengono mai chiesti.</p></div>'
+   +'<div class="card mini"><h2>Cosa non fa</h2><p>Cambia solo playlist «Sintonia». Toglie le vecchie solo se lo chiedi tu.</p></div>'
+   +'</div>';
 }
 function chiaveCard(){
   const ha=!!chiaveGemini();
-  return '<div class="card setup" id="gcard"><h2>'+(ha?'Cambia la chiave Gemini':'Collega Gemini')+'</h2>'
-   +'<div>Gemini sceglie i brani leggendo i tuoi gusti. Serve una chiave gratuita, che resta solo su questo telefono.</div>'
-   +'<ol><li>Apri <b>Google AI Studio</b> con il tasto qui sotto e accedi con il tuo account Google.</li>'
-   +'<li>Premi "Create API key" (o copia una chiave che hai già).</li>'
-   +'<li>Torna qui, incollala nella casella e premi "Salva".</li></ol>'
-   +'<input id="gk" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Incolla qui la chiave Gemini">'
-   +'<div id="gke" class="err" hidden>La chiave sembra troppo corta o ha caratteri strani. Ricopiala intera da Google AI Studio (può iniziare con "AIza" o con "AQ").</div>'
-   +'<div class="riga"><button class="pri" id="gsalva">Salva</button><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Apri Google AI Studio</a>'
-   +(ha?'<button id="gtogli">Togli la chiave</button><button id="gannulla">Annulla</button>':'')+'</div>'
-   +'<div class="mu">Se hai già una chiave Gemini (per esempio quella creata per Simapex) puoi incollare la stessa.</div></div>';
+  return '<div class="card setup" id="gcard"><h2>'+(ha?'La chiave Gemini c\'è':'Collega Gemini')+'</h2>'
+   +'<div class="mu">Gemini sceglie i brani sui tuoi gusti. La chiave è gratis e resta su questo telefono.</div>'
+   +'<ol><li>Apri Google AI Studio ed entra con Google.</li>'
+   +'<li>Tocca «Create API key» e copiala.</li>'
+   +'<li>Incollala qui sotto e tocca «Salva la chiave».</li></ol>'
+   +'<a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Apri Google AI Studio</a>'
+   +'<input id="gk" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave Gemini" placeholder="'+(ha?'Incolla una chiave nuova':'Incolla qui la chiave')+'">'
+   +'<div id="gke" class="err" hidden>La chiave sembra incompleta. Ricopiala intera da Google AI Studio.</div>'
+   +'<button class="pri" id="gsalva">Salva la chiave</button>'
+   +(ha?'<button class="ko" id="gtogli">Togli la chiave</button>':'')
+   +'<div class="mu">Va bene anche la chiave che usi per Simapex.</div></div>';
 }
 function andamentoCard(){
   const mie=(leggiJ(LS.mie)||[]).filter(x=>x&&x.brani&&x.brani.length).slice(0,3);
-  if(!mie.length)return '';
+  if(!mie.length)return '<div class="card vuoto" id="andamento"><h2>Le playlist che crei</h2><p>Non ne hai ancora creata una da qui. Scegli come ti senti in Home.</p><button data-vai="home">Crea una playlist</button></div>';
   const g=giudizi();
   const righe=mie.map(pl=>{
     const c={fino:0,interrotto:0,saltato:0,ascoltato:0};
@@ -1020,8 +1171,8 @@ function andamentoCard(){
     return '<details class="and"><summary>'+esc(pl.nome)+' · '+esc(data)+'</summary><div class="mu">'+esc(riep)+'</div>'
       +dett.map(d=>'<div class="brano"><div class="t"><b>'+esc(d.b.t)+'</b><span>'+esc(d.b.a)+'</span>'+(d.b.w?'<i class="why">'+esc(d.b.w)+'</i>':'')+(d.esito?'<i>'+esc(nomi[d.esito]||'')+'</i>':'')+tastiVoto(d.b.t,d.b.a,d.b.id)+'</div></div>').join('')+'</details>';
   }).join('');
-  return '<div class="card" id="andamento"><h2>Come sono andate le tue playlist</h2>'
-    +'<div class="mu">Sintonia guarda cosa ascolti davvero (è una stima) e la volta dopo ne tiene conto. I tasti 👍 / 👎 sono facoltativi: non servono e Sintonia non te li chiede.</div>'+righe
+  return '<div class="card" id="andamento"><h2>Le playlist che crei</h2>'
+    +'<div class="mu">Sintonia guarda cosa ascolti e la volta dopo ne tiene conto. 👍 / 👎 sono facoltativi.</div>'+righe
     +'<div class="azioni"><button id="asc">Controlla i miei ascolti adesso</button></div></div>';
 }
 // ---------- "Il tuo gusto": cosa ha letto Sintonia e se qualche lettura non funziona ----------
@@ -1040,15 +1191,15 @@ function allarmeHtml(p){
   if(!righe.length&&p&&p.v===5&&braniLetti(p)<10)righe.push('<li>Ho letto solo '+braniLetti(p)+' brani dai tuoi ascolti: sono troppo pochi per capire i tuoi gusti. Ascolta un po\' di musica su Spotify e poi premi «Rileggi adesso».</li>');
   if(!righe.length)return '';
   const serveRicollega=(LETT_ERR&&LETT_ERR.tipo==='permesso')||rotte.some(l=>l.tipo==='permesso');
-  return '<div class="allarme" role="alert"><h2>Attenzione: una lettura dei tuoi ascolti non funziona</h2>'
-    +'<div>Finché non funziona, i consigli possono non rispecchiare i tuoi gusti.</div><ul>'+righe.join('')+'</ul>'
-    +(serveRicollega?'<div class="mu">Premi «Ricollega Spotify», poi «Accetta». Se resta così, su Spotify for Developers controlla che nella tua app, in «User Management», ci sia la tua email.</div>':'')
+  return '<div class="allarme" role="alert"><h2>Una lettura dei tuoi ascolti non funziona</h2>'
+    +'<div>Finché non funziona, i consigli possono non somigliare ai tuoi gusti.</div><ul>'+righe.join('')+'</ul>'
+    +(serveRicollega?'<div class="mu">Tocca «Ricollega Spotify», poi «Accetta». Se resta così: Altro, Collega Spotify, «Mi serve aiuto».</div>':'')
     +'<div class="azioni">'+(serveRicollega?'<button class="pri" data-az="ricollega">Ricollega Spotify</button>':'')+'<button data-az="rileggi">Rileggi adesso</button></div></div>';
 }
 function gustoCard(){
   const p=leggiJ(LS.prof);
-  if(!p||p.v!==5)return '<div class="card gusto" id="gusto"><h2>Il tuo gusto</h2><div class="mu">Non ho ancora letto i tuoi ascolti da Spotify.</div>'
-    +'<div class="azioni"><button class="pri" data-az="rileggi">Leggi i miei ascolti adesso</button></div></div>';
+  if(!p||p.v!==5)return '<div class="card gusto vuoto" id="gusto"><div class="ico" aria-hidden="true">🎧</div><p>Non ho ancora letto i tuoi ascolti. Lo faccio adesso, ci vuole poco.</p>'
+    +'<button class="pri" data-az="rileggi">Leggi i miei ascolti</button></div>';
   const gruppi=[],visti={};
   (p.letture||[]).forEach(l=>{(visti[l.gruppo]||(gruppi.push(visti[l.gruppo]=[l.gruppo,[]]),visti[l.gruppo]))[1].push(l)});
   const fonti=gruppi.map(g=>'<div class="fonte"><b>'+esc(g[0])+'</b>'+g[1].map(chipLettura).join('')+'</div>').join('');
@@ -1072,6 +1223,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('button[data-az]');if(!b)return;
   const az=b.getAttribute('data-az');if(az==='libreria')return;if(az==='ricollega')accedi();else rileggi();
 });
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-gem]');if(b)apriChiave();});
 // ---------- le 6 playlist fisse (le crea e le tiene aggiornate il PC Lenovo) e le vecchie playlist da togliere ----------
 // Le 6 playlist si chiamano «Sintonia · ...». Il PC Lenovo le crea e le rinnova a piccole parti, anche a telefono spento;
 // questa pagina le mostra e, solo con il tuo tocco, toglie dalla libreria le VECCHIE (si smette di seguirle).
@@ -1107,8 +1259,8 @@ function giroDi(desc){
 }
 const quandoTxt=d=>d.toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function fisseCard(){
-  if(LIB.stato==='carico'||!LIB.stato)return '<div class="card" id="fisse"><h2>Le tue playlist Sintonia</h2><div class="mu">Leggo le tue playlist…</div></div>';
-  if(LIB.stato==='errore')return '<div class="card" id="fisse"><h2>Le tue playlist Sintonia</h2><div class="err">'+esc(testoErrore(LIB.errore))+'</div><div class="azioni"><button data-az="libreria">Riprova</button></div></div>';
+  if(LIB.stato==='carico'||!LIB.stato)return '<div class="card" id="fisse"><h2>Playlist automatiche</h2><div class="mu">Leggo le tue playlist…</div></div>';
+  if(LIB.stato==='errore')return '<div class="card" id="fisse"><h2>Playlist automatiche</h2><div class="err">'+esc(testoErrore(LIB.errore))+'</div><div class="azioni"><button data-az="libreria">Riprova</button></div></div>';
   const mie=LIB.lista.filter(x=>x.prop===LIB.mioId);
   const righe=FISSE.map(f=>{
     const x=mie.find(y=>y.nome===nomeFissa(f)),g=x?giroDi(x.desc):null;
@@ -1119,22 +1271,22 @@ function fisseCard(){
   const create=FISSE.filter(f=>mie.some(y=>y.nome===nomeFissa(f))).length;
   const giri=FISSE.map(f=>{const x=mie.find(y=>y.nome===nomeFissa(f));return x?giroDi(x.desc):null}).filter(Boolean).sort((a,b)=>b-a);
   let stato;
-  if(!create)stato='<div class="card mini"><p><b>Non ancora attivo.</b> Sintonia crea e aggiorna queste 6 playlist da sola dal PC Lenovo, anche a telefono spento. Serve un collegamento una volta sola sul PC: te lo spiega la voce «Sintonia 2.4.0» in «Da fare».</p></div>';
-  else if(!giri.length)stato='<div class="card mini"><p>Le playlist ci sono. Il primo aggiornamento automatico parte dal PC Lenovo entro un giorno.</p></div>';
-  else if(Date.now()-giri[0].getTime()>36*3600*1000)stato='<div class="card mini"><p><b>L\'ultimo aggiornamento è di '+esc(quandoTxt(giri[0]))+'.</b> Se il PC Lenovo era spento, riprende da solo appena si riaccende. Se non riprende, rifai il collegamento sul PC (voce «Sintonia 2.4.0» in «Da fare»).</p></div>';
-  else stato='<div class="card mini"><p>Aggiornamento automatico attivo. Ultimo giro: '+esc(quandoTxt(giri[0]))+'. Ogni volta cambia solo una parte dei brani; i salti e i brani che salvi nei Preferiti guidano le scelte.</p></div>';
-  return '<div class="card" id="fisse"><h2>Le tue playlist Sintonia</h2>'+righe+stato+'</div>';
+  if(!create)stato='<div class="card mini"><p><b>Non ancora attivo.</b> Le crea il PC Lenovo, dopo un collegamento sul PC (vedi «Da fare» nella Centrale).</p></div>';
+  else if(!giri.length)stato='<div class="card mini"><p>Le playlist ci sono. Il PC Lenovo le aggiorna entro un giorno.</p></div>';
+  else if(Date.now()-giri[0].getTime()>36*3600*1000)stato='<div class="card mini"><p><b>L\'ultimo aggiornamento è di '+esc(quandoTxt(giri[0]))+'.</b> Se il PC Lenovo era spento riprende da solo; se no, rifai il collegamento sul PC.</p></div>';
+  else stato='<div class="card mini"><p>Aggiornamento automatico attivo: '+esc(quandoTxt(giri[0]))+'.</p></div>';
+  return '<div class="card" id="fisse"><h2>Playlist automatiche</h2>'+righe+stato+'</div>';
 }
 function vecchieCard(){
   if(LIB.tolte&&LIB.tolte.length){
     return '<div class="card" id="vecchie"><h2 class="okc">Fatto: tolte '+LIB.tolte.length+' playlist'+' dalla libreria</h2>'
-      +'<div class="mu">Non hai perso niente di irrecuperabile: se ne rivuoi una, aprila qui sotto e premi «Segui»; le tue (quelle fatte da te) Spotify le tiene per 90 giorni su spotify.com/account/recover-playlists.</div>'
+      +'<div class="mu">Se ne rivuoi una, aprila qui sotto e tocca «Segui». Le tue Spotify le tiene 90 giorni.</div>'
       +LIB.tolte.map(x=>'<div class="brano"><div class="t"><b>'+esc(x.nome)+'</b></div><a class="btn" href="https://open.spotify.com/playlist/'+esc(x.id)+'" target="_blank" rel="noopener">Apri</a></div>').join('')
       +'<div class="azioni"><a class="btn" href="https://www.spotify.com/account/recover-playlists/" target="_blank" rel="noopener">Recupera playlist su Spotify</a></div></div>';
   }
   if(LIB.stato!=='ok')return '';
   const vecchie=[...TOGLIBILI.values()];
-  if(!vecchie.length)return '<div class="card" id="vecchie"><h2>Le tue vecchie playlist</h2><div class="mu">Non ci sono altre playlist nella tua libreria: niente da togliere.</div></div>';
+  if(!vecchie.length)return '<div class="card vuoto" id="vecchie"><div class="ico" aria-hidden="true">🧹</div><p>Non ci sono altre playlist nella tua libreria: niente da togliere.</p><button data-vai="playlist">Torna alle playlist</button></div>';
   const mie=LIB.lista.filter(x=>x.prop===LIB.mioId);
   const pronte=FISSE.filter(f=>mie.some(y=>y.nome===nomeFissa(f))).length;
   const n=[...SEL].filter(id=>TOGLIBILI.has(id)).length;
@@ -1145,19 +1297,17 @@ function vecchieCard(){
       +'<div class="t"><b>'+esc(x.nome||'(senza nome)')+'</b><span>'+esc(chi)+(x.n!==null?' · '+x.n+' brani':'')+esc(nota)+'</span></div></label>';
   }).join('');
   let azione;
-  if(pronte<FISSE.length)azione='<div class="mu">Il tasto si attiva quando le 6 playlist di Sintonia sono pronte ('+pronte+' su 6): così non resti senza musica.</div>';
+  if(pronte<FISSE.length)azione='<div class="mu">Il tasto si attiva quando le 6 playlist automatiche sono pronte ('+pronte+' su 6).</div>';
   else if(!puoTogliere())azione='<div class="mu">Per togliere le playlist serve un permesso in più su Spotify.</div><div class="azioni"><button class="pri" data-az="ricollega">Ricollega Spotify</button></div>';
-  else azione='<div class="azioni"><button class="pri" id="togli"'+(n?'':' disabled')+'>Togli queste '+n+' playlist'+'</button></div>';
-  return '<details class="det" id="vecchie"'+(VECCHIE_APERTE?' open':'')+'><summary>Le tue vecchie playlist ('+vecchie.length+')</summary>'
-    +'<div class="mu">Togli la spunta a quelle da tenere. «Togliere» = smettere di seguirla: i brani restano su Spotify.</div>'
-    +'<div class="azioni"><button id="tutte">Seleziona tutte</button><button id="nessuna">Deseleziona tutte</button></div>'+righe+azione+'</details>';
+  else azione='<div class="azioni"><button class="ko" id="togli"'+(n?'':' disabled')+'>Togli queste '+n+' playlist'+'</button></div>';
+  return '<div class="card" id="vecchie"><h2>'+vecchie.length+' vecchie playlist</h2>'
+    +'<div class="mu">Togli la spunta a quelle da tenere. I brani restano su Spotify.</div>'
+    +'<div class="due"><button id="tutte">Scegli tutte</button><button id="nessuna">Togli le spunte</button></div>'+righe+azione+'</div>';
 }
-let VECCHIE_APERTE=false;
 // Prima schermata: le playlist di Sintonia si aprono con un tocco.
 function rapideHtml(){
   if(!collegato())return '';
   let h='';
-  if(!chiaveGemini())h+='<div class="banner"><span>Manca la chiave Gemini.</span><button data-gem>Collega Gemini</button></div>';
   if(LIB.stato==='ok'){
     const l=FISSE.map(f=>{const x=LIB.lista.find(y=>y.prop===LIB.mioId&&y.nome===nomeFissa(f));
       return x?'<a class="btn" href="'+esc(x.link||('https://open.spotify.com/playlist/'+x.id))+'" target="_blank" rel="noopener">▶ '+esc(f.nome)+'</a>':''}).join('');
@@ -1293,15 +1443,15 @@ const durataMs=b=>b.ms||200000;
 const minutiDi=brani=>Math.round(brani.reduce((t,b)=>t+durataMs(b),0)/60000);
 function mostraDescr(){
   const m=modelli();
-  $('descr').innerHTML='<div class="card"><h2><label for="dtx">Descrivi la playlist</label></h2>'
+  $('descr').innerHTML='<div class="card"><h2><label for="dtx">Cosa vuoi ascoltare?</label></h2>'
     +'<textarea id="dtx" rows="2" maxlength="300" placeholder="Es. rock italiano anni 2000 tranquillo per cucinare">'+esc(DESCR.testo)+'</textarea>'
     +(m.length?'<div class="modelli" aria-label="I tuoi modelli">'+m.map((x,i)=>'<span><button data-m="'+i+'">★ '+esc(x.nome)+'</button><button data-mx="'+i+'" aria-label="Elimina il modello '+esc(x.nome)+'">×</button></span>').join('')+'</div>':'')
     +'<div class="azioni"><button class="pri" id="dvai">Avanti</button></div><div id="dcap"></div>'
     +'<div class="rapidi">'+RAPIDI.map(g=>'<div class="cg">'+g.nome+'</div><div class="pills" role="group" aria-label="'+g.nome+'">'
       +g.voci.map(v=>'<button data-r="'+g.k+'" data-v="'+v[0]+'" aria-pressed="'+(DESCR[g.k]===v[0])+'">'+v[1]+'</button>').join('')+'</div>').join('')+'</div>'
     +'<input class="campo" id="dex" aria-label="Escludi artista o brano" placeholder="Escludi artista o brano" value="'+esc(DESCR.escludi)+'">'
-    +'<details class="and"><summary>Come funziona</summary><div class="mu">Scrivi o detta cosa vuoi (il microfono è sulla tastiera). Sintonia ti mostra «Ho capito: …»: correggilo se serve e conferma. Poi cerca su Spotify tanti brani veri e Gemini sceglie solo tra quelli. Lingua, epoca e ritmo li giudica Gemini, quindi qualche brano può sfuggire. Artisti e brani esclusi (più di uno: separali con la virgola) vengono sempre tolti. I tocchi rapidi valgono più della frase; tocca di nuovo per toglierli.</div></details></div>';
-  const cambiato=()=>{salvaDescr();CAPITO=null;$('dcap').innerHTML=''};
+    +'<details class="aiuto"><summary>Mi serve aiuto</summary><div class="mu"><p>Scrivi o detta cosa vuoi: il microfono è sulla tastiera.</p><p>Sintonia ti mostra «Ho capito»: correggilo se serve e conferma.</p><p>Più esclusioni: separale con la virgola. I tocchi valgono più della frase.</p></div></details></div>';
+  const cambiato=()=>{salvaDescr();CAPITO=null;$('dcap').innerHTML='';$('dvai').classList.add('pri')};
   $('dtx').oninput=()=>{DESCR.testo=$('dtx').value;cambiato()};
   $('dex').oninput=()=>{DESCR.escludi=$('dex').value;cambiato()};
   $('descr').querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{
@@ -1313,7 +1463,8 @@ function mostraDescr(){
     DESCR=Object.assign({},DESCR_VUOTA,x.scelte,{testo:x.testo});salvaDescr();CAPITO=null;mostraDescr();capisci();
   });
   $('descr').querySelectorAll('button[data-mx]').forEach(b=>b.onclick=()=>{
-    const l=modelli(),i=+b.getAttribute('data-mx');if(!l[i]||!confirm('Eliminare il modello «'+l[i].nome+'»?'))return;
+    const l=modelli(),i=+b.getAttribute('data-mx');if(!l[i])return;
+    conAnnulla('Modello «'+l[i].nome+'» eliminato.',[LS.modelli],()=>{CAPITO=null;mostraDescr()});
     l.splice(i,1);salva(LS.modelli,JSON.stringify(l));CAPITO=null;mostraDescr();
   });
   $('dvai').onclick=capisci;
@@ -1327,7 +1478,7 @@ async function capisci(){
   avviso('');
   const frase=[pulisciDescrizione(DESCR.testo,300),paroleRapide(DESCR)].filter(Boolean).join('. ');
   if(!frase){$('dcap').innerHTML='<div class="err">Scrivi cosa vuoi ascoltare, o tocca una scelta qui sotto.</div>';return}
-  if(!collegato()){$('dcap').innerHTML='<div class="err">Prima collega Spotify, in alto.</div>';return}
+  if(!collegato()){$('dcap').innerHTML='<div class="err">Prima collega Spotify.</div><button data-go="collega">Collega Spotify</button>';return}
   mostraCapito(applicaRapidi(capisciFrase(frase),DESCR),frase);
 }
 function mostraCapito(c,frase){
@@ -1335,8 +1486,10 @@ function mostraCapito(c,frase){
   $('dcap').innerHTML='<div class="capito"><label for="driga">Ho capito:</label><textarea id="driga" rows="3" maxlength="400">'+esc(riga)+'</textarea>'
     +(rigaCapito(c)?'<div class="mu">Cerco: '+esc(rigaCapito(c))+'</div>':'')
     +'<div class="azioni"><button class="pri" id="dok">Va bene, prepara</button><button id="dsalva">Salva come modello</button></div></div>';
+  $('dvai').classList.remove('pri'); // un solo bottone pieno: ora e' «Va bene, prepara»
   $('dok').onclick=conferma;
   $('dsalva').onclick=()=>{
+    conAnnulla('Modello «'+c.titolo+'» salvato.',[LS.modelli],()=>{const t=$('driga').value;mostraDescr();mostraCapito(c,riga);$('driga').value=t});
     salvaModello(c.titolo,$('driga').value,riga);const t=$('driga').value;mostraDescr();mostraCapito(c,riga);$('driga').value=t;
     $('dsalva').textContent='Salvato ✓';$('dsalva').disabled=true;
   };
@@ -1352,8 +1505,9 @@ async function conferma(){
   let {c,riga}=CAPITO;const scritta=pulisciDescrizione($('driga').value,400);
   if(!scritta){$('driga').value=riga;return}
   if(scritta!==pulisciDescrizione(riga,400))c=applicaRapidi(capisciFrase(scritta),{}); // hai corretto la riga: vale quella
-  $('dcap').innerHTML='';CAPITO=null;
+  $('dcap').innerHTML='';CAPITO=null;$('dvai').classList.add('pri');
   const d=Object.assign({},c,{riga:scritta,dettagli:rigaCapito(c)});
+  try{Uso.inizia('crea')}catch(e){}
   await prepara({d,mood:'calmo',contesto:'studio',strum:d.voce==='no',numero:braniPer(d.minuti)});
   const a=$('app');if(a.scrollIntoView)a.scrollIntoView({block:'start'});
 }
@@ -1376,8 +1530,8 @@ function descrFissa(f,x){
   const m=modelli();
   return '<div><textarea id="fdt" rows="3" maxlength="'+MAX_DESC_FISSA+'" aria-label="Descrizione di '+esc(f.nome)+'" placeholder="Es. energica, niente cantato in inglese">'+esc(ora)+'</textarea>'
     +'<div class="modelli">'+(DESCR.testo||paroleRapide(DESCR)?'<button data-fm="-1">Usa l\'ultima descrizione</button>':'')+m.map((y,i)=>'<button data-fm="'+i+'">★ '+esc(y.nome)+'</button>').join('')+'</div>'
-    +'<div class="azioni"><button class="pri" id="fds">Salva</button><button id="fda">Annulla</button></div>'
-    +'<div class="mu">Il PC Lenovo la usa dal prossimo aggiornamento (entro un giorno), cambiando al massimo metà dei brani alla volta. Lasciala vuota per tornare a quella di Sintonia.</div></div>';
+    +'<div class="azioni"><button class="pri" id="fds">Salva la descrizione</button><button id="fda">Chiudi senza salvare</button></div>'
+    +'<div class="mu">Vale dal prossimo aggiornamento del PC (entro un giorno). Vuota = quella di Sintonia.</div></div>';
 }
 // Manda su Spotify le descrizioni in attesa, solo per le playlist fisse che esistono gia'. Torna l'errore, se c'e'.
 async function inviaDescrizioni(){
@@ -1421,12 +1575,16 @@ function nataleCard(){
     +'<div class="brano"><div class="t"><b>Natale</b><span>'+esc(stato)+'</span><i>'+(x.n!==null?x.n+' brani':'')+'</i></div>'
     +'<a class="btn" href="'+esc(x.link||('https://open.spotify.com/playlist/'+x.id))+'" target="_blank" rel="noopener">Apri</a></div>'
     +'<div class="cg">Brani non natalizi</div><div class="pills" role="group" aria-label="Quota di brani non natalizi">'+pills+'</div>'
-    +'<div class="mu">Adesso: '+esc(unSu(q))+'. Il cambio vale dal prossimo aggiornamento del PC Lenovo (entro un giorno).</div></div>';
+    +'<div class="mu">Adesso: '+esc(unSu(q))+'. Vale dal prossimo aggiornamento.</div></div>';
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('button[data-nq]');if(!b||OCCUPATO)return;
   const q=+b.getAttribute('data-nq'),x=naleX();if(!x||!QUOTE.some(v=>v[0]===q))return;
   OCCUPATO=true;document.querySelectorAll('button[data-nq]').forEach(y=>y.disabled=true);
+  b.setAttribute('aria-pressed','true');
+  dopoAttesa('Cambio i brani non natalizi: '+QUOTE.find(v=>v[0]===q)[1]+'.',()=>quotaNatale(x,q),()=>{OCCUPATO=false;extra()});
+});
+async function quotaNatale(x,q){
   try{
     await trovaMie(LIB.mioId);
     if(!MIE.has(x.id))throw new Errore('Quella playlist non risulta più creata da Sintonia: non la tocco.','regola');
@@ -1435,7 +1593,7 @@ document.addEventListener('click',async e=>{
     x.desc=nuova;avviso('Fatto: '+unSu(q)+'. Vale dal prossimo aggiornamento.','okc');
   }catch(err){avviso(testoErrore(err),'err')}
   OCCUPATO=false;extra();
-});
+}
 function legaFisse(){
   document.querySelectorAll('button[data-fd]').forEach(b=>b.onclick=()=>{APERTA=b.getAttribute('data-fd');extra()});
   document.querySelectorAll('button[data-fm]').forEach(b=>b.onclick=()=>{
@@ -1444,28 +1602,40 @@ function legaFisse(){
     $('fdt').value=pulisciDescrizione([m.testo,paroleRapide(Object.assign({},DESCR_VUOTA,m.scelte,{minuti:''}))].filter(Boolean).join(', '),MAX_DESC_FISSA);
   });
   if($('fda'))$('fda').onclick=()=>{APERTA='';extra()};
-  if($('fds'))$('fds').onclick=async()=>{
-    const att=inAttesa(),id=APERTA;att[id]=pulisciDescrizione($('fdt').value,MAX_DESC_FISSA);salva(LS.descFisse,JSON.stringify(att));
-    APERTA='';$('fds').disabled=true;
-    const e=await inviaDescrizioni();
-    if(!e)avviso(id in inAttesa()?'Descrizione salvata sul telefono: va su Spotify quando la playlist esiste.':'Descrizione salvata.','okc');
-    extra();
+  if($('fds'))$('fds').onclick=()=>{
+    const prima=leggi(LS.descFisse),att=inAttesa(),id=APERTA;att[id]=pulisciDescrizione($('fdt').value,MAX_DESC_FISSA);salva(LS.descFisse,JSON.stringify(att));
+    APERTA='';extra();
+    dopoAttesa('Salvo la descrizione.',async()=>{
+      const e=await inviaDescrizioni();
+      if(!e)avviso(id in inAttesa()?'Descrizione salvata sul telefono: va su Spotify quando la playlist esiste.':'Descrizione salvata.','okc');
+      extra();
+    },()=>{if(prima===null)cancella(LS.descFisse);else salva(LS.descFisse,prima);extra()});
   };
 }
 
-// Parte della pagina sotto la lista: chiave Gemini, andamento delle playlist, schede informative.
+// Disegna di nuovo le schermate che dipendono dai dati (Home, Playlist, Gusto, Altro e le schermate sotto Altro).
 function extra(){
   const vecchio=$('gk')?$('gk').value:'';
   const inCorso=$('fdt')?$('fdt').getAttribute('aria-label'):null,bozza=inCorso?$('fdt').value:'';
-  const si=collegato(),prima='<div class="card mu">Prima collega Spotify, nella voce «Crea».</div>';
+  const si=collegato();
+  const vuotoSpotify=(ico,frase)=>'<div class="card vuoto"><div class="ico" aria-hidden="true">'+ico+'</div><p>'+frase+'</p><button class="pri" data-go="collega">Collega Spotify</button></div>';
+  $('home-avviso').innerHTML=homeAvviso();
+  $('home-ultime').innerHTML=homeUltime();
+  $('home-gusto').innerHTML=homeGusto();
   $('allarme').innerHTML=si?allarmeHtml(leggiJ(LS.prof)):'';
-  $('rapide').innerHTML=rapideHtml();
-  $('v-playlist').innerHTML=si?nataleCard()+fisseCard()+andamentoCard()+vecchieCard():prima;
-  $('v-gusto').innerHTML=si?gustoCard():prima;
-  $('chiave').innerHTML=si&&(!chiaveGemini()||MOSTRA_CHIAVE)?chiaveCard():'';
-  const letta=$('leggi')&&$('leggi').open;$('info').innerHTML=infoCard();if(letta)$('leggi').open=true;
-  const g=$('rapide').querySelector('button[data-gem]');if(g)g.onclick=apriChiave;
-  const vec=$('vecchie');if(vec&&vec.tagName==='DETAILS')vec.ontoggle=()=>{VECCHIE_APERTE=vec.open};
+  $('v-playlist').innerHTML=si?nataleCard()+fisseCard()+andamentoCard()
+      +(LIB.stato==='ok'||(LIB.tolte&&LIB.tolte.length)?'<button class="riga-v" data-go="vecchie">Vecchie playlist<span>'+TOGLIBILI.size+' &#8250;</span></button>':'')
+    :vuotoSpotify('🎵','Qui vedrai le tue playlist. Prima collega Spotify, una volta sola.');
+  $('v-vecchie').innerHTML=si?(vecchieCard()||'<div class="card vuoto"><p>Leggo le tue playlist…</p><button data-az="libreria">Leggi di nuovo</button></div>')
+    :vuotoSpotify('🎵','Per vedere le vecchie playlist collega Spotify.');
+  $('gusto-box').innerHTML=si?gustoCard():vuotoSpotify('🎧','Non conosco ancora i tuoi gusti. Collega Spotify e li leggo dai tuoi ascolti.');
+  $('chiave').innerHTML=si?chiaveCard():vuotoSpotify('🔑','La chiave Gemini serve dopo aver collegato Spotify.');
+  $('info').innerHTML=infoCard();
+  $('v-collega').innerHTML=collegaCard();legaCollega();
+  $('altro-righe').innerHTML=altroRighe();pallino();
+  mostraHome();
+  const rip=$('riprendi');if(rip)rip.onclick=()=>{const l=leggiJ(LS.lista);if(l&&l.brani){mostraLista(l);vai('lista')}};
+  const pp=$('prima-pl');if(pp)pp.onclick=creaDaHome;
   legaFisse();
   if(inCorso&&$('fdt')&&$('fdt').getAttribute('aria-label')===inCorso)$('fdt').value=bozza;
   if($('gk')&&vecchio)$('gk').value=vecchio;
@@ -1473,59 +1643,77 @@ function extra(){
     const k=pulisciChiave($('gk').value);
     if(!k){$('gke').hidden=false;return;}
     const b=$('gsalva');b.disabled=true;b.textContent='Provo con Gemini…';
+    const prima=leggi(LS.gem);
     salva(LS.gem,k);
     provaChiave(k).then(esito=>{
       if(esito==='chiave'){
-        b.disabled=false;b.textContent='Salva';
-        $('gke').textContent='Google dice che questa chiave non va. Controlla di averla copiata tutta da Google AI Studio (oppure creane una nuova) e incollala di nuovo.';$('gke').hidden=false;
-        avviso('Gemini ha rifiutato la chiave: non funziona ancora.','err');return;
+        if(prima===null)cancella(LS.gem);else salva(LS.gem,prima);
+        b.disabled=false;b.textContent='Salva la chiave';
+        $('gke').textContent='Google dice che questa chiave non va. Ricopiala intera o creane una nuova.';$('gke').hidden=false;
+        return;
       }
-      MOSTRA_CHIAVE=false;
-      avviso(esito==='ok'?'Chiave Gemini salvata e provata: funziona! Ora premi "Prepara la lista".':'Chiave salvata, ma adesso non riesco a provarla (internet o limite di Google). Prova a preparare la lista.','okc');
-      extra();piede(leggiJ(LS.prof));
+      $('gk').value='';
+      // «Annulla» rimette la chiave di prima
+      toast(esito==='ok'?'Chiave Gemini salvata e provata: funziona.':'Chiave salvata. Adesso non riesco a provarla: riprova più tardi.',()=>{if(prima===null)cancella(LS.gem);else salva(LS.gem,prima);extra();toast('Annullato: è tutto com\'era.')});
+      extra();
     });
   };
-  if($('gtogli'))$('gtogli').onclick=()=>{if(confirm('Togliere la chiave Gemini da questo telefono?')){cancella(LS.gem);MOSTRA_CHIAVE=false;extra();piede(leggiJ(LS.prof));}};
-  if($('gannulla'))$('gannulla').onclick=()=>{MOSTRA_CHIAVE=false;extra();};
+  if($('gtogli'))$('gtogli').onclick=()=>{
+    const prima=leggi(LS.gem);cancella(LS.gem);extra();
+    toast('Chiave Gemini tolta da questo telefono.',()=>{salva(LS.gem,prima);extra();toast('Annullato: la chiave è di nuovo qui.')});
+  };
   document.querySelectorAll('input.sel-v').forEach(c=>c.onchange=()=>{const id=c.getAttribute('data-id');if(c.checked)SEL.add(id);else SEL.delete(id);extra();});
   if($('tutte'))$('tutte').onclick=()=>{TOGLIBILI.forEach((x,id)=>SEL.add(id));extra();};
   if($('nessuna'))$('nessuna').onclick=()=>{SEL.clear();extra();};
-  if($('togli'))$('togli').onclick=togliSelezionate;
+  if($('togli'))$('togli').onclick=()=>{
+    if(OCCUPATO)return;const n=[...SEL].filter(id=>TOGLIBILI.has(id)).length;if(!n)return;
+    $('togli').disabled=true;
+    dopoAttesa('Tolgo '+n+' playlist dalla libreria.',togliSelezionate,()=>extra());
+  };
   if($('asc'))$('asc').onclick=async()=>{
     const b=$('asc');b.disabled=true;b.textContent='Controllo…';
     try{await impara(true)}catch(e){avviso(testoErrore(e),'err')}
     extra();
   };
 }
-function apriChiave(){MOSTRA_CHIAVE=true;extra();vai('opz');const c=$('gcard');if(c&&c.scrollIntoView)c.scrollIntoView({block:'center'});}
+function apriChiave(){extra();vai('gemini');}
+// ---------- Altro: Come funziona · Novità · Spotify · Gemini · Cosa legge · Memoria; la versione in fondo ----------
+function novitaDaVedere(){const v=String(leggi(LS.nov)||''),g=x=>x.split('.').slice(0,2).join('.');return !!v&&g(v)!==g(VERSIONE)}
+function pallino(){const n=novitaDaVedere();const p=$('pal');if(p)p.hidden=!n;const r=$('pal-nov');if(r)r.hidden=!n}
+function altroRighe(){
+  const si=collegato(),p=leggiJ(LS.prof);
+  const riga=(go,nome,dx,extra)=>'<button class="riga-v" data-go="'+go+'">'+nome+'<span>'+(extra||'')+esc(dx||'')+' &#8250;</span></button>';
+  return riga('come','Come funziona','')
+    +riga('novita','Novità','','<i class="pallino" id="pal-nov" hidden></i>')
+    +riga('collega',si?'Spotify collegato':'Collega Spotify',si?(p&&p.nome?p.nome:''):'da fare')
+    +riga('gemini','Chiave Gemini',chiaveGemini()?'c\'è':'manca')
+    +riga('info','Cosa legge Sintonia','')
+    +riga('dati','Memoria e dati','');
+}
+// Memoria e dati: cosa resta su questo telefono, con «Annulla» al posto delle finestre di conferma.
 function piede(p){
-  if(!collegato()){$('piede').innerHTML='';extra();return;}
+  if(!collegato()){
+    $('piede').innerHTML='<div class="card vuoto"><div class="ico" aria-hidden="true">🗂️</div><p>Nessun dato ancora: arrivano quando colleghi Spotify.</p><button data-go="collega">Collega Spotify</button></div>';
+    extra();return;
+  }
   const n=giaProposti().ids.size;
-  const aperto=$('dati')&&$('dati').open;
-  $('piede').innerHTML='<p>'+(p&&p.nome?'Collegato come '+esc(p.nome):'Spotify collegato')+' · '+n+' brani già proposti (non tornano)</p>'
-    +'<div class="azioni"><button id="gk2">'+(chiaveGemini()?'Chiave Gemini':'Collega Gemini')+'</button></div>'
-    +'<details class="det" id="dati"'+(aperto?' open':'')+'><summary>Memoria e collegamento</summary><div class="azioni">'
-    +'<button class="ko" id="azz">Azzera memoria</button><button class="ko" id="canc">Cancella i miei dati di ascolto</button><button class="ko" id="sco">Scollega</button></div></details>';
-  $('gk2').onclick=apriChiave;
-  $('sco').onclick=()=>{if(confirm('Scollegare Spotify da Sintonia su questo telefono?')){scollega(false);avviso('');mostra();}};
-  $('azz').onclick=()=>{if(confirm('Dimenticare i brani già proposti? Potranno tornare nelle prossime liste.')){cancella(LS.storico);piede(p);}};
-  $('canc').onclick=()=>{if(confirm('Cancellare da questo telefono l\'archivio dei tuoi ascolti e i giudizi sui brani? Sintonia ripartirà da zero (la chiave Gemini e il collegamento a Spotify restano).')){
-    [LS.arch,LS.fb,LS.prof,LS.mie,LS.storico,LS.ris,LS.lista,LS.tolte].forEach(cancella);CAPITO=null;avviso('Archivio dei tuoi ascolti cancellato da questo telefono.','okc');mostra();}};
+  $('piede').innerHTML='<div class="card"><h2>'+(p&&p.nome?'Collegato come '+esc(p.nome):'Spotify collegato')+'</h2><p class="mu">'+n+' brani già proposti: non tornano nelle prossime liste.</p></div>'
+    +'<div class="azioni"><button class="ko" id="azz">Azzera i brani proposti</button><button class="ko" id="canc">Cancella i miei dati di ascolto</button><button class="ko" id="sco">Scollega Spotify</button></div>'
+    +'<p class="mu">Tutto resta solo su questo telefono. Dopo ogni tasto hai 5 secondi per «Annulla».</p>';
+  const ricarica=()=>{CAPITO=null;mostra()};
+  $('sco').onclick=()=>{conAnnulla('Spotify scollegato da questo telefono.',[LS.tok,LS.prof,LS.ris,LS.lista],ricarica);scollega(false);avviso('');mostra();};
+  $('azz').onclick=()=>{conAnnulla('Brani proposti dimenticati: potranno tornare.',[LS.storico],ricarica);cancella(LS.storico);piede(p);};
+  const DATI_ASCOLTO=[LS.arch,LS.fb,LS.prof,LS.mie,LS.storico,LS.ris,LS.lista,LS.tolte];
+  $('canc').onclick=()=>{conAnnulla('Dati di ascolto cancellati da questo telefono.',DATI_ASCOLTO,ricarica);DATI_ASCOLTO.forEach(cancella);CAPITO=null;mostra();};
   extra();
 }
 
 function mostra(){
   mostraDescr();mostraForm();
-  document.body.classList.toggle('scollegato',!collegato());
-  if(!collegato()){
-    const s=SCELTE,br=ESEMPIO[s.mood]||[];
-    $('app').innerHTML=collegaCard()+'<div class="prova"><b>Dati di prova</b>Spotify non è ancora collegato: questi brani sono solo esempi, non scelti sui tuoi gusti.</div>'+elenco(br,s,false);
-    $('prep').onclick=()=>{avviso('Prima collega Spotify qui in alto: poi la lista sarà scelta sui tuoi ascolti.','err');};
-    legaCollega();piede(null);return;
-  }
+  if(!collegato()){piede(null);return;}
   const l=leggiJ(LS.lista);
-  if(l&&l.brani){mostraLista(l);return;}
-  $('app').innerHTML=puoCreare()&&p3ok()?'':ricollegaCard();legaRicollega();
+  if(l&&l.brani)mostraLista(l);
+  else if(!puoCreare()||!p3ok()){$('app').innerHTML=ricollegaCard();legaRicollega();}
   piede(leggiJ(LS.prof));
 }
 // Chi ha collegato Spotify con la versione 2.0 non ha ancora il permesso di leggere i brani salvati: si propone di ricollegare.
@@ -1543,8 +1731,9 @@ function bottoniErrore(e){
 function legaErrore(){legaRicollega();const b=$('ric2');if(b)b.onclick=apriChiave;}
 
 async function prepara(richiesta){
-  if(OCCUPATO)return;OCCUPATO=true;$('prep').disabled=true;
+  if(OCCUPATO)return;OCCUPATO=true;$('prep').disabled=true;$('crea-btn').disabled=true;
   const s=richiesta||Object.assign({},SCELTE);
+  vai('lista');
   $('app').innerHTML='<div class="card mu" id="att">Sto leggendo i tuoi ascolti…</div>';
   try{
     let p;
@@ -1552,7 +1741,7 @@ async function prepara(richiesta){
     piede(p);
     // Se Spotify non lascia leggere i tuoi ascolti, non si inventa una lista "a caso": si dice cosa fare.
     const rotte=lettureRotte(p);
-    if(rotte.length&&braniLetti(p)<15)throw new Errore('Spotify non mi lascia leggere i tuoi ascolti (ho letto solo '+braniLetti(p)+' brani): senza di loro non posso consigliarti musica che ti somigli. Premi "Ricollega Spotify" e poi "Accetta"; se resta così, controlla in alto cosa non funziona.',rotte.some(l=>l.tipo==='permesso')?'permesso':'rete');
+    if(rotte.length&&braniLetti(p)<15)throw new Errore('Spotify non mi lascia leggere i tuoi ascolti (ho letto solo '+braniLetti(p)+' brani): senza di loro non posso consigliarti musica che ti somigli. Tocca «Ricollega Spotify» e poi «Accetta»; se resta così, guarda la voce «Gusto».',rotte.some(l=>l.tipo==='permesso')?'permesso':'rete');
     try{await impara(false)}catch(e){if(e.tipo==='limite'||e.tipo==='accesso')throw e;} // cosa hai ascoltato dalle playlist precedenti
     const r=await costruisci(s,p,(n,t,msg)=>{const a=$('att');if(a)a.textContent=(msg||'Sto scegliendo i brani…')+' '+n+' di '+t;});
     ricordaProposti(r.brani);
@@ -1563,17 +1752,17 @@ async function prepara(richiesta){
     if(!collegato()){mostra();return;}
     $('app').innerHTML='<div class="card"><div class="err">'+esc(testoErrore(e))+'</div>'+bottoniErrore(e)+'</div>';
     legaErrore();
-  }finally{OCCUPATO=false;const b=$('prep');if(b)b.disabled=false;}
+  }finally{OCCUPATO=false;const b=$('prep');if(b)b.disabled=false;$('crea-btn').disabled=false;}
 }
 
 async function mostraLista(l){
   const s=l.scelte,nome=nomePlaylist(s);
-  let h='<div class="prova"><b>Prova</b>Questa è solo un\'anteprima: su Spotify non è stato creato niente.</div>';
-  if(l.lettureRotte)h+='<div class="allarme" role="alert"><h2>Una lettura dei tuoi ascolti non ha funzionato</h2>Questa lista può non rispecchiare i tuoi gusti. Tocca «Gusto» nel menu: lì c'+(l.lettureRotte===1?'è scritta':'sono scritte')+' cosa non va e il tasto per ricollegare.</div>';
+  let h='<div class="prova"><b>Anteprima</b>Non è ancora su Spotify.</div>';
+  if(l.lettureRotte)h+='<div class="allarme" role="alert"><h2>Una lettura dei tuoi ascolti non ha funzionato</h2>La lista può non somigliare ai tuoi gusti: guarda la voce «Gusto».</div>';
   const noti=l.brani.filter(b=>b.origine==='noto').length,sc=l.brani.filter(b=>b.origine==='scoperta').length;
-  const conta=noti+(noti===1?' brano di un artista che ascolti':' brani di artisti che ascolti')+', '+sc+(sc===1?' scoperta':' scoperte');
-  if(l.fonte==='gemini')h+='<div class="info">Scelta da Gemini tra brani che su Spotify ci sono davvero: '+conta+'.'
-    +(l.aggiunti?' '+l.aggiunti+(l.aggiunti===1?' brano l\'ho aggiunto io':' brani li ho aggiunti io')+' dalla stessa lista, per arrivare '+(s.d&&s.d.minuti?'alla durata chiesta':'al numero chiesto')+'.':'')+'</div>';
+  const conta=noti+' dai tuoi artisti, '+sc+(sc===1?' scoperta':' scoperte');
+  if(l.fonte==='gemini')h+='<div class="info">Scelta da Gemini: '+conta+'.</div>'
+    +(l.aggiunti?'<div class="info">'+l.aggiunti+(l.aggiunti===1?' brano l\'ho aggiunto io':' brani li ho aggiunti io')+' per arrivare '+(s.d&&s.d.minuti?'alla durata':'al numero')+'.</div>':'');
   else if(l.fonte==='lista')h+='<div class="card">'+esc(String(l.nota||'Gemini non è disponibile.'))+' Ho preparato lo stesso la lista, ordinata in base ai tuoi ascolti: '+conta+'.'
     +(l.tipoNota==='chiave'?'<div class="azioni"><button id="ric2">'+(chiaveGemini()?'Cambia la chiave Gemini':'Collega Gemini')+'</button></div>':'')+'</div>';
   if(l.ripetuti)h+='<div class="info">'+l.ripetuti+(l.ripetuti===1?' brano era già stato proposto':' brani erano già stati proposti')+' in passato: li ho rimessi perché di nuovi non ce n\'erano abbastanza.</div>';
@@ -1606,8 +1795,11 @@ async function mostraLista(l){
   }
   c+='<div class="mu">La playlist è privata. Sintonia non tocca le altre tue playlist.</div>';
   $('crea').innerHTML=c;
-  if(esistente)$('agg1').onclick=()=>esegui(l,'aggiorna',esistente);
-  $('nuova').onclick=()=>esegui(l,'nuova',esistente);
+  // La scrittura su Spotify parte dopo 5 secondi: c'e' tempo per «Annulla».
+  const parti=(modo,testo)=>{if(OCCUPATO)return;$('crea').querySelectorAll('button').forEach(b=>b.disabled=true);
+    dopoAttesa(testo,()=>esegui(l,modo,esistente),()=>{try{Uso.abbandono('crea')}catch(e){}$('crea').querySelectorAll('button').forEach(b=>b.disabled=false)});};
+  if(esistente)$('agg1').onclick=()=>parti('aggiorna','Aggiorno «'+nome.replace(/^Sintonia · /,'')+'» su Spotify.');
+  $('nuova').onclick=()=>parti('nuova','Creo la playlist su Spotify.');
 }
 
 async function esegui(l,modo,esistente){
@@ -1636,44 +1828,64 @@ async function esegui(l,modo,esistente){
     const link=(pl&&pl.link)||('https://open.spotify.com/playlist/'+(pl&&pl.id));
     box.innerHTML='<h2 class="okc">Fatto!</h2><div>«'+esc(nome)+'» '+(modo==='aggiorna'?'aggiornata':'creata')+' con '+uris.length+' brani.</div>'
       +'<div class="azioni"><a class="btn pri" href="'+esc(link)+'" target="_blank" rel="noopener">Apri in Spotify</a></div>'
-      +'<div class="mu">Ascoltala: la prossima volta Sintonia vedrà cosa hai ascoltato fino in fondo e cosa hai saltato. (👍 / 👎 sono solo un extra, se ti va).</div>';
+      +'<div class="mu">Ascoltala: la prossima volta Sintonia terrà conto di cosa salti.</div>';
     cancella(LS.lista);
-    extra();
+    try{Uso.ok('crea')}catch(e){}
+    OCCUPATO=false;extra();toast('Fatto: «'+nome.replace(/^Sintonia · /,'')+'» '+(modo==='aggiorna'?'aggiornata':'creata')+' su Spotify.');
   }catch(e){
+    try{Uso.abbandono('crea')}catch(x){}
     if(!collegato()){OCCUPATO=false;mostra();return;}
     box.innerHTML='<div class="err">'+esc(testoErrore(e))+'</div>'+bottoniErrore(e);
     legaErrore();
   }finally{OCCUPATO=false;}
 }
 
-function novita(richiesta){
-  // Le novita' si mostrano solo quando cambia la versione "grande" (2.0 -> 2.1), non per le piccole correzioni
-  // e non alla primissima apertura (si rivedono da Opzioni).
-  const vista=String(leggi(LS.nov)||''),grande=v=>v.split('.').slice(0,2).join('.');
-  if(!richiesta){
-    if(!vista){salva(LS.nov,VERSIONE);return;}
-    if(grande(vista)===grande(VERSIONE))return;
-  }
-  $('novv').textContent=VERSIONE;$('nov').hidden=false;
-  const chiudi=()=>{$('nov').hidden=true;salva(LS.nov,VERSIONE);document.removeEventListener('keydown',tasto)};
-  const tasto=e=>{if(e.key==='Enter'||e.key==='Escape')chiudi()};
-  $('novok').onclick=chiudi;$('nov').onclick=e=>{if(e.target===$('nov'))chiudi()};document.addEventListener('keydown',tasto);
+// ---------- primo avvio: mini-tutorial di 3 schede (una volta sola; «Come funziona» in Altro lo riapre) ----------
+const SCHEDE_TUT=[
+ ['🎧','A cosa serve','Sintonia crea playlist adatte al momento, scelte sui tuoi ascolti.'],
+ ['👆','La cosa che fai di più','Scegli come ti senti e tocca il bottone arancione «Crea playlist».'],
+ ['⋯','Dove trovi il resto','Spotify, Novità e aiuto sono sotto «Altro», con «Come funziona».']];
+let TI=0;
+function tutorial(i){
+  TI=i;const s=SCHEDE_TUT[i];$('tutorial').hidden=false;$('t-ico').textContent=s[0];$('t-tit').textContent=s[1];$('t-txt').textContent=s[2];
+  $('t-punti').innerHTML=SCHEDE_TUT.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('');
+  $('t-avanti').textContent=i===SCHEDE_TUT.length-1?'Ho capito':'Avanti';$('t-salta').hidden=i===SCHEDE_TUT.length-1;
+  try{Uso.schermata('tutorial-'+(i+1))}catch(e){}
 }
-
-$('rivedi').onclick=()=>novita(true);
+function chiudiTutorial(){$('tutorial').hidden=true;salva(LS.tut,'1');try{Uso.schermata(PAGINA)}catch(e){}}
+$('t-avanti').onclick=()=>{if(TI<SCHEDE_TUT.length-1)tutorial(TI+1);else chiudiTutorial()};
+$('t-salta').onclick=chiudiTutorial;
+$('aiuto').onclick=()=>tutorial(0);
+// ---------- Novità: niente finestra sopra la Home; un pallino su «Altro» quando cambia la versione grande ----------
+function novita(){
+  $('novv').textContent=VERSIONE;
+  if(!leggi(LS.nov))salva(LS.nov,VERSIONE); // alla primissima apertura non c'e' niente di nuovo da dire
+  pallino();
+}
+// ---------- misura d'uso (d03): solo conteggi di schermate e tasti; una volta al giorno all'archivio della Centrale ----------
+// Si usa la chiave che l'app Centrale ha gia' salvato su questo telefono (stesso sito). Senza chiave i conteggi restano qui.
+function inviaUso(percorso,dati){
+  const k=leggi('centrale_chiave');if(!k)return Promise.reject(new Error('nessuna chiave'));
+  const url='https://api.github.com/repos/andreaguiotto02-8/centrale-data/contents/'+percorso,H={'Authorization':'Bearer '+k,'Accept':'application/vnd.github+json'};
+  const corpo={message:'Uso di Sintonia',content:btoa(unescape(encodeURIComponent(JSON.stringify(dati))))};
+  return fetch(url,{headers:H,cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.sha)corpo.sha=j.sha;
+    return fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(corpo)})}).then(r=>{if(!r.ok)throw new Error('invio')});
+}
+try{Uso.init({app:'sintonia',versione:VERSIONE,invia:inviaUso});Uso.schermata(PAGINA)}catch(e){}
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>r.update().catch(()=>{})).catch(()=>{});}
 (async()=>{
   await ritornoDaSpotify();mostra();novita();
-  // All'apertura: guarda cosa hai ascoltato dalle ultime playlist e aggiorna la scheda.
+  if($('avv').textContent&&!collegato())vai('collega'); // un problema con l'accesso: si resta dove si risolve
+  if(!leggi(LS.tut))tutorial(0);
+  // All'apertura: guarda cosa hai ascoltato dalle ultime playlist e aggiorna le schede.
   if(collegato()){
-    // Legge subito i tuoi ascolti, cosi' la scheda "Il tuo gusto" e l'avviso rosso sono gia' aggiornati.
+    // Legge subito i tuoi ascolti, cosi' «Il tuo gusto» e l'avviso rosso sono gia' aggiornati.
     try{await profilo(false);LETT_ERR=null;}catch(e){LETT_ERR=e;if(!collegato()){mostra();return;}}
     piede(leggiJ(LS.prof));
     leggiLibreria().then(async()=>{await inviaDescrizioni();extra()});
     try{if(await impara(false))extra()}catch(e){}
   }
-})();
-</script>
+})();</script>
 </body>
 </html>
